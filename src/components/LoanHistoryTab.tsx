@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Badge } from "./ui/badge";
+import { Calendar, ChevronDown, ChevronUp, MapPin, Clock, FileText } from "lucide-react";
+import { Button } from "./ui/button";
+import { LoanTrackingTimeline, VerificationStep, LoanVerificationStatus } from "./LoanTrackingTimeline";
+import { useLanguage } from "./LanguageContext";
+
+interface Loan {
+  id: string;
+  amount: string;
+  disbursalDate: string;
+  purpose: string;
+  status: "pending" | "approved" | "rejected";
+  bankName: string;
+  scheme: string;
+  location?: string;
+  timestamp?: string;
+  uploadedProofs?: string[];
+  officerRemarks?: string;
+  // Verification tracking timestamps
+  verificationStep?: VerificationStep;
+  uploadedAt?: string;
+  aiValidatedAt?: string;
+  officerReviewedAt?: string;
+  finalizedAt?: string;
+}
+
+interface LoanHistoryTabProps {
+  loans: Loan[];
+}
+
+export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
+  const { t } = useLanguage();
+  const [expandedLoan, setExpandedLoan] = useState<string | null>(null);
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "approved":
+        return (
+          <Badge className="bg-success text-white hover:bg-success border-success/20">
+            {t("approved")}
+          </Badge>
+        );
+      case "rejected":
+        return (
+          <Badge className="bg-destructive text-white hover:bg-destructive border-destructive/20">
+            {t("rejected")}
+          </Badge>
+        );
+      default:
+        return (
+          <Badge className="bg-warning text-warning-foreground hover:bg-warning border-warning/20">
+            {t("pending")}
+          </Badge>
+        );
+    }
+  };
+
+  const toggleExpand = (loanId: string) => {
+    setExpandedLoan(expandedLoan === loanId ? null : loanId);
+  };
+
+  const getLoanVerificationStatus = (loan: Loan): LoanVerificationStatus => {
+    return {
+      currentStep: loan.verificationStep || (loan.status === "approved" ? "approved" : loan.status === "rejected" ? "rejected" : "uploaded"),
+      uploadedAt: loan.uploadedAt || loan.timestamp,
+      aiValidatedAt: loan.aiValidatedAt,
+      officerReviewedAt: loan.officerReviewedAt,
+      finalizedAt: loan.finalizedAt,
+      officerRemarks: loan.officerRemarks,
+      location: loan.location,
+      uploadedProofs: loan.uploadedProofs,
+    };
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto pb-24">
+      {/* Sticky Header with Dark Mode Support */}
+      <div className="sticky top-0 z-10 glass-card px-5 pt-8 pb-4 shadow-sm border-b border-border">
+        <div className="flex items-center gap-2">
+          <FileText className="w-6 h-6 text-primary dark:text-primary" />
+          <h2 className="text-foreground dark:text-foreground">{t("loanHistory")}</h2>
+        </div>
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">
+          {t("verificationTracking")}
+        </p>
+      </div>
+      
+      <div className="px-5 pb-8 pt-4">
+        {loans.length === 0 ? (
+          <div className="glass-card rounded-2xl shadow-premium p-8 text-center animate-slide-up">
+            <div className="w-20 h-20 bg-muted/30 dark:bg-muted/20 rounded-full mx-auto mb-4 flex items-center justify-center">
+              <Clock className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />
+            </div>
+            <h3 className="text-foreground dark:text-foreground mb-2">{t("noLoansRequireVerification")}</h3>
+            <p className="text-muted-foreground dark:text-muted-foreground">
+              {t("allLoansVerified")}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {loans.map((loan, index) => (
+              <div
+                key={loan.id}
+                className="glass-card rounded-2xl shadow-premium overflow-hidden animate-slide-up transition-smooth hover:shadow-premium-lg border border-border"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                {/* Card Header */}
+                <div className="p-5">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground">
+                          {t("loanId")}: {loan.id}
+                        </p>
+                        {getStatusBadge(loan.status)}
+                      </div>
+                      <p className="text-primary dark:text-primary mb-1">₹{loan.amount}</p>
+                      <p className="text-sm text-foreground dark:text-foreground">{loan.purpose}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground mb-3">
+                    <Calendar className="w-4 h-4" />
+                    <span>{loan.disbursalDate}</span>
+                  </div>
+
+                  {/* Bank and Scheme Info */}
+                  <div className="mb-3 p-3 rounded-lg bg-accent/50 dark:bg-accent/30 border border-border">
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground mb-1">{t("bankName")}</p>
+                    <p className="text-sm text-foreground dark:text-foreground">{loan.bankName}</p>
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-2">Scheme: {loan.scheme}</p>
+                  </div>
+
+                  <Button
+                    onClick={() => toggleExpand(loan.id)}
+                    variant="ghost"
+                    className="w-full justify-between h-10 rounded-xl hover:bg-accent dark:hover:bg-accent transition-smooth active:scale-95 text-foreground dark:text-foreground"
+                  >
+                    <span className="text-sm text-primary dark:text-primary">
+                      {expandedLoan === loan.id ? `${t("viewDetails")} ▲` : `${t("trackingDetails")} ▼`}
+                    </span>
+                    {expandedLoan === loan.id ? (
+                      <ChevronUp className="w-4 h-4 text-primary dark:text-primary" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-primary dark:text-primary" />
+                    )}
+                  </Button>
+                </div>
+
+                {/* Expanded Details with Tracking Timeline */}
+                {expandedLoan === loan.id && (
+                  <div className="border-t border-border bg-muted/30 dark:bg-muted/10 p-5">
+                    {/* Verification Tracking Timeline */}
+                    <div className="mb-6">
+                      <h4 className="text-foreground dark:text-foreground mb-4 flex items-center gap-2">
+                        <Clock className="w-4 h-4" />
+                        {t("verificationTracking")}
+                      </h4>
+                      <LoanTrackingTimeline status={getLoanVerificationStatus(loan)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
