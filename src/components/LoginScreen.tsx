@@ -8,10 +8,9 @@ import { CaptchaWidget } from "./CaptchaWidget";
 import { OTPVerification } from "./OTPVerification";
 import { LanguageSelector } from "./LanguageSelector";
 import { useLanguage } from "./LanguageContext";
-// Use project assets (placed in src/assets). Absolute Windows paths break the bundler/typechecker.
-import cloudflareIcon from "../assets/0f12975204dbf21c51f78fd82be515fe752387f4.png";
-import languagesIcon from "../assets/2007e5aa9b947d807ca1409f88b2d49c59b3a8b5.png";
-import appIcon from "../assets/feef6a507a5fe80d8f6ebf0ad559f835673da0e7.png";
+import cloudflareIcon from "figma:asset/f7074c755a269d15e1fe438b205f0329a7bc2ca3.png";
+import languagesIcon from "figma:asset/0f12975204dbf21c51f78fd82be515fe752387f4.png";
+import appIcon from "figma:asset/feaec1ed4b371271ebb399eac4e26368651ddbff.png";
 
 interface LoginScreenProps {
   onLogin: (username: string) => void;
