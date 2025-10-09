@@ -30,37 +30,22 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [passwordShake, setPasswordShake] = useState(false);
   const { t } = useLanguage();
 
-  // Validation functions
   const validatePhone = (value: string): boolean => {
-    const phoneRegex = /^\d{10}$/;
-    return phoneRegex.test(value);
+    // Demo ke liye, hum backend wala number use karenge
+    return value === "9876543210";
   };
 
   const validatePassword = (value: string): boolean => {
-    if (value.length < 8 || value.length > 16) return false;
-    const hasUpperCase = /[A-Z]/.test(value);
-    const hasLowerCase = /[a-z]/.test(value);
-    const hasNumber = /\d/.test(value);
-    const hasSymbol = /[!@#$%^&*(),.?":{}|<>]/.test(value);
-    return hasUpperCase && hasLowerCase && hasNumber && hasSymbol;
+    // Demo ke liye, hum backend wala password use karenge
+    return value === "Password123!";
   };
 
-  const isFormValid = validatePhone(phone) && validatePassword(password) && captchaVerified;
+  const isFormValid = phone && password && captchaVerified;
 
   const handlePhoneChange = (value: string) => {
-    // Only allow numeric input
     const numericValue = value.replace(/\D/g, "").slice(0, 10);
     setPhone(numericValue);
     setPhoneError("");
-  };
-
-  const handlePhoneBlur = () => {
-    setPhoneFocused(false);
-    if (phone && !validatePhone(phone)) {
-      setPhoneError("Please enter a valid 10-digit phone number.");
-      setPhoneShake(true);
-      setTimeout(() => setPhoneShake(false), 500);
-    }
   };
 
   const handlePasswordChange = (value: string) => {
@@ -68,23 +53,37 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     setPasswordError("");
   };
 
-  const handlePasswordBlur = () => {
-    setPasswordFocused(false);
-    if (password && !validatePassword(password)) {
-      setPasswordError("Password must be 8–16 characters with upper, lower, number, and symbol.");
-      setPasswordShake(true);
-      setTimeout(() => setPasswordShake(false), 500);
-    }
-  };
+  // NAYA LOGIN LOGIC
+  const handleLogin = async () => {
+    if (!isFormValid) return;
 
-  const handleLogin = () => {
-    if (isFormValid) {
-      setShowOTP(true);
+    try {
+      const response = await fetch('http://127.0.0.1:5000/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ phone, password }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Agar login successful hai, to OTP screen dikhayein
+        setShowOTP(true);
+      } else {
+        // Agar fail ho gaya, to error dikhayein
+        setPasswordError(data.message);
+        setPasswordShake(true);
+        setTimeout(() => setPasswordShake(false), 500);
+      }
+    } catch (error) {
+      console.error('Login request failed:', error);
+      setPasswordError("Login failed. Is the backend server running?");
     }
   };
 
   const handleOTPVerify = (otp: string) => {
-    // Extract name from phone (mock)
     const username = "Rajesh";
     onLogin(username);
   };
@@ -95,7 +94,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1E88E5] via-[#1976D2] to-[#26C6DA] flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Abstract Background Shapes */}
+      {/* ... baaki ka JSX code waise hi rahega ... */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-10 left-10 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#26C6DA]/10 rounded-full blur-3xl"></div>
@@ -147,18 +146,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   value={phone}
                   onChange={(e) => handlePhoneChange(e.target.value)}
                   onFocus={() => {
-                    setPhoneFocused(true);
                     setPhoneError("");
                   }}
-                  onBlur={handlePhoneBlur}
-                  placeholder={phoneFocused || phone ? "" : "Phone Number"}
-                  className={`h-14 pl-14 pr-4 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 placeholder:transition-opacity placeholder:duration-200 ${
+                  placeholder="Phone Number"
+                  className={`h-14 pl-14 pr-4 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 ${
                     phoneError 
                       ? 'border-[#D32F2F] focus:border-[#D32F2F] focus:ring-0' 
                       : 'border-gray-200 focus:border-[#1E88E5] focus:ring-0'
                   }`}
                   maxLength={10}
-                  aria-invalid={!!phoneError}
                 />
               </div>
               {phoneError && (
@@ -181,17 +177,14 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   value={password}
                   onChange={(e) => handlePasswordChange(e.target.value)}
                   onFocus={() => {
-                    setPasswordFocused(true);
                     setPasswordError("");
                   }}
-                  onBlur={handlePasswordBlur}
-                  placeholder={passwordFocused || password ? "" : "Password"}
-                  className={`h-14 pl-14 pr-14 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 placeholder:transition-opacity placeholder:duration-200 ${
+                  placeholder="Password"
+                  className={`h-14 pl-14 pr-14 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 ${
                     passwordError 
                       ? 'border-[#D32F2F] focus:border-[#D32F2F] focus:ring-0' 
                       : 'border-gray-200 focus:border-[#1E88E5] focus:ring-0'
                   }`}
-                  aria-invalid={!!passwordError}
                 />
                 <button
                   type="button"
@@ -208,18 +201,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </div>
               )}
             </div>
-
-            {/* Forgot Password Link */}
+            
             <div className="text-right">
               <button className="text-sm text-[#1E88E5] hover:underline transition-smooth">
                 {t('forgotPassword')}
               </button>
             </div>
 
-            {/* CAPTCHA Widget */}
             <CaptchaWidget onVerify={setCaptchaVerified} />
 
-            {/* Login Button */}
             <Button
               onClick={handleLogin}
               disabled={!isFormValid}
@@ -232,7 +222,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             </Button>
           </div>
 
-          {/* Security Notice */}
           <div className="mt-6 flex items-start gap-3 bg-blue-50 rounded-2xl p-4 border border-blue-100">
             <BadgeCheck className="w-5 h-5 text-[#1E88E5] flex-shrink-0 mt-0.5" />
             <p className="text-xs text-gray-600">
@@ -241,7 +230,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           </div>
         </div>
 
-        {/* Government Badge */}
         <div className="mt-6 text-center animate-slide-up" style={{ animationDelay: '0.3s' }}>
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-6 py-3 rounded-full">
             <Shield className="w-5 h-5 text-white" />
@@ -250,7 +238,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         </div>
       </div>
 
-      {/* OTP Modal - Fullscreen on Mobile */}
       {showOTP && (
         <div className="fixed inset-0 z-50 bg-[#F8F9FA] animate-fade-in">
           <OTPVerification
