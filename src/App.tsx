@@ -169,10 +169,9 @@ function AppContent() {
 
   const toggleOffline = () => setIsOffline(!isOffline);
 
-  // NAYA HANDLER
   const handleSuccessPopupClose = () => {
     setShowSuccessPopup(false);
-    setActiveTab("history"); // Popup band hote hi History tab par jao
+    setActiveTab("history");
   };
 
   if (showSplash) return <SplashScreen onComplete={() => setShowSplash(false)} />;

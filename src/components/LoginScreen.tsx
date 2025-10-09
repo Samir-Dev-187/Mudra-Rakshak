@@ -31,12 +31,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const { t } = useLanguage();
 
   const validatePhone = (value: string): boolean => {
-    // Demo ke liye, hum backend wala number use karenge
     return value === "9876543210";
   };
 
   const validatePassword = (value: string): boolean => {
-    // Demo ke liye, hum backend wala password use karenge
     return value === "Password123!";
   };
 
@@ -53,7 +51,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     setPasswordError("");
   };
 
-  // NAYA LOGIN LOGIC
   const handleLogin = async () => {
     if (!isFormValid) return;
 
@@ -69,10 +66,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       const data = await response.json();
 
       if (data.success) {
-        // Agar login successful hai, to OTP screen dikhayein
         setShowOTP(true);
       } else {
-        // Agar fail ho gaya, to error dikhayein
         setPasswordError(data.message);
         setPasswordShake(true);
         setTimeout(() => setPasswordShake(false), 500);
@@ -84,7 +79,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   };
 
   const handleOTPVerify = (otp: string) => {
-    const username = "Rajesh";
+    const username = "Samir Shaw";
     onLogin(username);
   };
 
@@ -94,26 +89,22 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1E88E5] via-[#1976D2] to-[#26C6DA] flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* ... baaki ka JSX code waise hi rahega ... */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-10 left-10 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#26C6DA]/10 rounded-full blur-3xl"></div>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-white/5 rounded-full blur-2xl"></div>
       </div>
 
-      {/* Language Selector */}
       <div className="absolute top-6 right-6 z-20">
         <LanguageSelector />
       </div>
 
       <div className="w-full max-w-md relative z-10 animate-fade-in">
-        {/* Logo and Title */}
         <div className="text-center mb-8 animate-slide-up">
           <div className="inline-flex items-center justify-center w-24 h-24 bg-white rounded-full shadow-premium-lg mb-6 relative overflow-hidden">
             <img src={appIcon} alt="Mudra Rakshak" className="w-full h-full object-cover rounded-full relative z-10" />
           </div>
           <h1 className="text-white text-4xl mb-2">Mudra Rakshak</h1>
-          {/* Tricolor underline */}
           <div className="flex justify-center mb-3">
             <div className="w-40 h-1 rounded-full overflow-hidden flex">
               <div className="flex-1 bg-orange-500"></div>
@@ -124,16 +115,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           <p className="text-white/90 text-sm">Secure Loan Tracking Made Easy</p>
         </div>
 
-        {/* Auto-Sliding Banner */}
         <BannerSlider />
 
-        {/* Login Card */}
         <div className="glass-card rounded-3xl shadow-premium-lg p-8 animate-slide-up" style={{ animationDelay: '0.2s' }}>
           <h2 className="text-2xl mb-2 text-center text-gray-800">Welcome Back</h2>
           <p className="text-center text-gray-500 text-sm mb-8">Sign in to continue</p>
 
           <div className="space-y-6">
-            {/* Phone Number Field */}
             <div className="relative">
               <div className={`relative ${phoneShake ? 'animate-shake' : ''}`}>
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
@@ -165,7 +153,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               )}
             </div>
 
-            {/* Password Field */}
             <div className="relative">
               <div className={`relative ${passwordShake ? 'animate-shake' : ''}`}>
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
