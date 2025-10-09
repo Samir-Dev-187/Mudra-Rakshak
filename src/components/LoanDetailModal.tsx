@@ -7,6 +7,7 @@ import {
 } from "./ui/dialog";
 import { Badge } from "./ui/badge";
 import { Calendar, MapPin, Clock, Building2, FileText } from "lucide-react";
+import { LoanTrackingTimeline, LoanVerificationStatus } from "./LoanTrackingTimeline";
 
 interface Loan {
   id: string;
@@ -19,6 +20,12 @@ interface Loan {
   location?: string;
   timestamp?: string;
   uploadedProofs?: string[];
+  officerRemarks?: string;
+  verificationStep?: "uploaded" | "ai-validation" | "officer-review" | "approved" | "rejected";
+  uploadedAt?: string;
+  aiValidatedAt?: string;
+  officerReviewedAt?: string;
+  finalizedAt?: string;
 }
 
 interface LoanDetailModalProps {
@@ -29,6 +36,17 @@ interface LoanDetailModalProps {
 
 export function LoanDetailModal({ loan, isOpen, onClose }: LoanDetailModalProps) {
   if (!loan) return null;
+
+  const verificationStatus: LoanVerificationStatus = {
+    currentStep: (loan.verificationStep as any) || (loan.status === 'approved' ? 'approved' : loan.status === 'rejected' ? 'rejected' : 'uploaded'),
+    uploadedAt: loan.uploadedAt || loan.timestamp,
+    aiValidatedAt: (loan as any).aiValidatedAt,
+    officerReviewedAt: (loan as any).officerReviewedAt,
+    finalizedAt: (loan as any).finalizedAt,
+    officerRemarks: loan.officerRemarks,
+    location: loan.location,
+    uploadedProofs: loan.uploadedProofs,
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -164,6 +182,12 @@ export function LoanDetailModal({ loan, isOpen, onClose }: LoanDetailModalProps)
               </div>
             </div>
           )}
+
+          {/* Verification Tracking Timeline */}
+          <div>
+            <h4 className="text-sm text-gray-700 mb-3">Verification Tracking</h4>
+            <LoanTrackingTimeline status={verificationStatus} />
+          </div>
         </div>
       </DialogContent>
     </Dialog>

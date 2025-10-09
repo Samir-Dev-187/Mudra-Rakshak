@@ -59,36 +59,30 @@ function AppContent() {
   const [lastSubmittedLoanId, setLastSubmittedLoanId] = useState<string>("");
   const [allLoans, setAllLoans] = useState<Loan[]>([]);
 
-  // --- YEH FUNCTION UPDATE HUA HAI ---
-  // Function to fetch loans from backend
   const fetchLoans = () => {
     fetch('http://127.0.0.1:5000/api/loans')
       .then(response => response.json())
-      .then(data => {
-        setAllLoans(data);
-      })
+      .then(data => setAllLoans(data))
       .catch(err => {
         console.error("Loan data fetch karne me error:", err);
         error("Fetch Error", "Could not fetch loan data from the server.");
       });
   };
 
-  // Yeh useEffect ab `isLoggedIn` par depend karega
   useEffect(() => {
     if (isLoggedIn) {
       fetchLoans();
     }
-  }, [isLoggedIn]); // Jab bhi `isLoggedIn` badlega, yeh code chalega
-  // --- YAHAN TAK ---
+  }, [isLoggedIn]);
 
   const userProfile: UserProfile = {
-    name: "Rajesh Kumar Sharma",
+    name: "Samir Shaw",
     phone: "+91 98765 43210",
-    email: "rajesh.sharma@example.com",
+    email: "samir.shaw@example.com",
     gender: "Male",
-    age: 42,
-    profession: "Farmer",
-    aadhaarId: "XXXX-XXXX-4567",
+    age: 20,
+    profession: "Student",
+    aadhaarId: "XXXX-XXXX-1234",
     digiLockerLinked: true,
   };
 
@@ -99,7 +93,7 @@ function AppContent() {
   const handleLogin = (name: string) => {
     setShowSplash(false);
     setUsername(name);
-    setIsLoggedIn(true); // <-- Iske `true` hote hi upar wala useEffect chalega
+    setIsLoggedIn(true);
   };
 
   const handleLogout = () => {
@@ -110,18 +104,41 @@ function AppContent() {
       setActiveTab("home");
       setShowLoanDetail(false);
       setIsLoggingOut(false);
-      setAllLoans([]); 
+      setAllLoans([]);
     }, 400);
   };
 
   const handleSubmitProof = async (data: {
     loanId: string;
-    photos: string[];
-    videos: string[];
+    photos: File[];
+    videos: File[];
     location: string;
   }) => {
-    const now = new Date().toLocaleString("en-IN");
+    const allFiles = [...data.photos, ...data.videos];
+    const uploadedFileNames: string[] = [];
 
+    for (const file of allFiles) {
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const uploadResponse = await fetch('http://127.0.0.1:5000/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const uploadResult = await uploadResponse.json();
+        if (uploadResult.success) {
+          uploadedFileNames.push(uploadResult.filename);
+        } else {
+          error("Upload Failed", `Could not upload ${file.name}.`);
+          return;
+        }
+      } catch (err) {
+        error("Network Error", "File upload failed.");
+        return;
+      }
+    }
+
+    const now = new Date().toLocaleString("en-IN");
     try {
         const response = await fetch('http://127.0.0.1:5000/api/submit_proof', {
             method: 'POST',
@@ -130,13 +147,12 @@ function AppContent() {
                 loanId: data.loanId,
                 location: data.location,
                 timestamp: now,
+                uploadedProofs: uploadedFileNames,
             }),
         });
-
         const result = await response.json();
-
         if (result.success) {
-            fetchLoans(); // Data successfully submit ho gaya, ab loan list ko refresh karein
+            fetchLoans(); 
             setLastSubmittedLoanId(data.loanId);
             setShowSuccessPopup(true);
         } else {
@@ -153,13 +169,14 @@ function AppContent() {
 
   const toggleOffline = () => setIsOffline(!isOffline);
 
-  if (showSplash) {
-    return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  }
+  // NAYA HANDLER
+  const handleSuccessPopupClose = () => {
+    setShowSuccessPopup(false);
+    setActiveTab("history"); // Popup band hote hi History tab par jao
+  };
 
-  if (!isLoggedIn) {
-    return <LoginScreen onLogin={handleLogin} />;
-  }
+  if (showSplash) return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  if (!isLoggedIn) return <LoginScreen onLogin={handleLogin} />;
 
   return (
     <div className={`min-h-screen bg-background flex flex-col max-w-lg mx-auto relative shadow-premium-lg transition-smooth ${isLoggingOut ? 'animate-fade-out-scale' : ''}`}>
@@ -180,18 +197,16 @@ function AppContent() {
           <HomeTab
             username={username}
             currentLoan={currentLoan}
-            onViewDetails={() => {
-              setSelectedLoanForDetail(currentLoan);
-              setShowLoanDetail(true);
-            }}
+            onViewDetails={() => { setSelectedLoanForDetail(currentLoan); setShowLoanDetail(true); }}
             onUploadProof={() => setActiveTab("submit")}
+            totalLoans={allLoans.length}
+            pendingCount={pendingLoans.length}
           />
         )}
         {activeTab === "submit" && (
           <SubmitTab
             userPhone={userProfile.phone}
             onSubmitProof={handleSubmitProof}
-            onNavigateToDashboard={() => setActiveTab("home")}
             pendingLoans={pendingLoans}
             onShowToast={(type, title, description) => {
               if (type === 'success') success(title, description);
@@ -215,7 +230,7 @@ function AppContent() {
       )}
       <SubmissionSuccessPopup
         isOpen={showSuccessPopup}
-        onClose={() => setShowSuccessPopup(false)}
+        onClose={handleSuccessPopupClose}
         loanId={lastSubmittedLoanId}
         hasMorePendingLoans={pendingLoans.length > 1}
         onSubmitAnother={() => {

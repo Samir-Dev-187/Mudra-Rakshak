@@ -11,7 +11,7 @@ export interface LoanVerificationStatus {
   finalizedAt?: string;
   officerRemarks?: string;
   location?: string;
-  uploadedProofs?: string[];
+  uploadedProofs?: string | string[];
 }
 
 interface LoanTrackingTimelineProps {
@@ -21,6 +21,15 @@ interface LoanTrackingTimelineProps {
 
 export function LoanTrackingTimeline({ status, compact = false }: LoanTrackingTimelineProps) {
   const { t } = useLanguage();
+
+  // Debugging: log status to help trace why timeline may not render
+  // (remove or guard this in production)
+  try {
+    // eslint-disable-next-line no-console
+    console.log('LoanTrackingTimeline status:', status);
+  } catch (e) {
+    // ignore
+  }
 
   const steps = [
     {
@@ -198,22 +207,36 @@ export function LoanTrackingTimeline({ status, compact = false }: LoanTrackingTi
         </div>
       )}
 
-      {/* Uploaded Proofs */}
-      {status.uploadedProofs && status.uploadedProofs.length > 0 && !compact && (
-        <div className="mt-4 p-3 rounded-lg bg-muted/30 dark:bg-muted/20 border border-border">
-          <h5 className="text-sm text-foreground dark:text-foreground mb-2">{t("uploadedProofs")}:</h5>
-          <div className="flex flex-wrap gap-2">
-            {status.uploadedProofs.map((proof, idx) => (
-              <span
-                key={idx}
-                className="text-xs px-2 py-1 rounded bg-background dark:bg-background border border-border text-foreground dark:text-foreground"
-              >
-                {proof}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+          {/* Uploaded Proofs */}
+          {/**
+           * Normalize uploadedProofs here: backend sometimes stores a CSV string,
+           * or an array. Convert to array so .map() is safe and won't crash the UI.
+           */}
+          {(() => {
+            const proofs: string[] = Array.isArray(status.uploadedProofs)
+              ? status.uploadedProofs
+              : typeof status.uploadedProofs === "string"
+              ? (status.uploadedProofs as string).split(",").map((s: string) => s.trim()).filter(Boolean)
+              : [];
+
+            if (proofs.length === 0 || compact) return null;
+
+            return (
+              <div className="mt-4 p-3 rounded-lg bg-muted/30 dark:bg-muted/20 border border-border">
+                <h5 className="text-sm text-foreground dark:text-foreground mb-2">{t("uploadedProofs")}:</h5>
+                <div className="flex flex-wrap gap-2">
+                  {proofs.map((proof, idx) => (
+                    <span
+                      key={idx}
+                      className="text-xs px-2 py-1 rounded bg-background dark:bg-background border border-border text-foreground dark:text-foreground"
+                    >
+                      {proof}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
       {/* Location */}
       {status.location && !compact && (

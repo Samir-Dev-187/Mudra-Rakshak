@@ -57,6 +57,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
   };
 
   const toggleExpand = (loanId: string) => {
+    console.log('toggleExpand called for', loanId, 'previous expanded:', expandedLoan);
     setExpandedLoan(expandedLoan === loanId ? null : loanId);
   };
 
@@ -69,7 +70,8 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
       finalizedAt: loan.finalizedAt,
       officerRemarks: loan.officerRemarks,
       location: loan.location,
-      uploadedProofs: loan.uploadedProofs,
+      // pass through whatever shape we received; LoanTrackingTimeline will normalize
+      uploadedProofs: (loan as any).uploadedProofs,
     };
   };
 

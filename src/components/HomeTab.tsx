@@ -15,11 +15,14 @@ interface Loan {
   uploadedProofs?: string[];
 }
 
+// Props ko update karein
 interface HomeTabProps {
   username: string;
   currentLoan: Loan | null;
   onViewDetails: () => void;
   onUploadProof: () => void;
+  totalLoans: number;      // Naya prop
+  pendingCount: number;    // Naya prop
 }
 
 export function HomeTab({
@@ -27,6 +30,8 @@ export function HomeTab({
   currentLoan,
   onViewDetails,
   onUploadProof,
+  totalLoans,
+  pendingCount,
 }: HomeTabProps) {
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -154,11 +159,11 @@ export function HomeTab({
         <div className="grid grid-cols-2 gap-4 mb-6 animate-slide-up">
           <div className="bg-gradient-to-br from-[#2E7D32] to-[#1B5E20] rounded-2xl p-5 text-white shadow-premium transition-smooth hover:scale-105 active:scale-95">
             <p className="text-sm opacity-90 mb-1">Total Loans</p>
-            <p className="text-3xl">3</p>
+            <p className="text-3xl">{totalLoans}</p>
           </div>
           <div className="bg-gradient-to-br from-[#F9A825] to-[#F57C00] rounded-2xl p-5 text-white shadow-premium transition-smooth hover:scale-105 active:scale-95">
             <p className="text-sm opacity-90 mb-1">Pending</p>
-            <p className="text-3xl">1</p>
+            <p className="text-3xl">{pendingCount}</p>
           </div>
         </div>
 
