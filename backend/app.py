@@ -8,7 +8,8 @@ UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov'}
 
 app = Flask(__name__)
-CORS(app)
+# YEH LINE UPDATE HO GAYI HAI
+CORS(app, origins=["https://mudra-rakshak.vercel.app"], supports_credentials=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 def allowed_file(filename):
