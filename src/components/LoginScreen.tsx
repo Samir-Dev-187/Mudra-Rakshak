@@ -58,7 +58,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     if (!isFormValid) return;
 
     try {
-      const response = await fetch('https://mudra-rakshak-backend.onrender.com', {
+      const response = await fetch('https://mudra-rakshak-backend.onrender.com/api/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

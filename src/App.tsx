@@ -60,7 +60,7 @@ function AppContent() {
   const [allLoans, setAllLoans] = useState<Loan[]>([]);
 
   const fetchLoans = () => {
-    fetch('https://mudra-rakshak-backend.onrender.com')
+    fetch('https://mudra-rakshak-backend.onrender.com/api/loans')
       .then(response => response.json())
       .then(data => setAllLoans(data))
       .catch(err => {
@@ -121,7 +121,7 @@ function AppContent() {
       const formData = new FormData();
       formData.append('file', file);
       try {
-        const uploadResponse = await fetch('https://mudra-rakshak-backend.onrender.com', {
+        const uploadResponse = await fetch('https://mudra-rakshak-backend.onrender.com/api/upload', {
           method: 'POST',
           body: formData,
         });
@@ -140,7 +140,7 @@ function AppContent() {
 
     const now = new Date().toLocaleString("en-IN");
     try {
-        const response = await fetch('https://mudra-rakshak-backend.onrender.com', {
+        const response = await fetch('https://mudra-rakshak-backend.onrender.com/api/submit_proof', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
