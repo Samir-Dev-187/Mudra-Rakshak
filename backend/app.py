@@ -8,9 +8,12 @@ UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov'}
 
 app = Flask(__name__)
-# YEH LINE UPDATE HO GAYI HAI
 CORS(app, origins=["https://mudra-rakshak.vercel.app"], supports_credentials=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+# YEH NAYI LINE ADD HUI HAI
+# Server start hone par 'uploads' folder check karega aur agar nahi hai toh bana dega
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 def allowed_file(filename):
     return '.' in filename and \
