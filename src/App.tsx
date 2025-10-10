@@ -14,6 +14,11 @@ import { OnlineStatusToggle } from "./components/OnlineStatusToggle";
 import { SimpleToast, useToast } from "./components/SimpleToast";
 import { SubmissionSuccessPopup } from "./components/SubmissionSuccessPopup";
 
+// YEH LINE UPDATE HUI HAI
+const API_URL = import.meta.env.MODE === 'production'
+  ? 'https://mudra-rakshak-backend.onrender.com'
+  : 'http://127.0.0.1:5000';
+
 interface Loan {
   id: string;
   amount: string;
@@ -44,10 +49,6 @@ interface UserProfile {
   aadhaarId: string;
   digiLockerLinked: boolean;
 }
-
-const API_URL = process.env.NODE_ENV === 'production'
-  ? 'https://mudra-rakshak-backend.onrender.com'
-  : 'http://127.0.0.1:5000';
 
 function AppContent() {
   const [showSplash, setShowSplash] = useState(true);
