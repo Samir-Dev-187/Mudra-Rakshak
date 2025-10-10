@@ -20,7 +20,7 @@ interface HomeTabProps {
   username: string;
   currentLoan: Loan | null;
   onViewDetails: () => void;
-  onUploadProof: () => void;
+  onUploadProof: (loanId: string) => void;
   totalLoans: number;      // Naya prop
   pendingCount: number;    // Naya prop
 }
@@ -131,9 +131,9 @@ export function HomeTab({
                   View Details
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
-                {currentLoan.status === "pending" && !currentLoan.uploadedProofs && (
+                {currentLoan.status === "pending" && (
                   <Button
-                    onClick={onUploadProof}
+                    onClick={() => onUploadProof(currentLoan.id)}
                     className="flex-1 h-12 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] text-white shadow-md hover:shadow-lg transition-smooth active:scale-95"
                   >
                     <Upload className="w-4 h-4 mr-2" />

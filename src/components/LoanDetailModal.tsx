@@ -183,11 +183,7 @@ export function LoanDetailModal({ loan, isOpen, onClose }: LoanDetailModalProps)
             </div>
           )}
 
-          {/* Verification Tracking Timeline */}
-          <div>
-            <h4 className="text-sm text-gray-700 mb-3">Verification Tracking</h4>
-            <LoanTrackingTimeline status={verificationStatus} />
-          </div>
+          {/* Verification Tracking removed when viewing details from Home per UX request */}
         </div>
       </DialogContent>
     </Dialog>

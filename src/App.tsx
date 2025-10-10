@@ -53,6 +53,7 @@ function AppContent() {
   const [isOffline, setIsOffline] = useState(false);
   const [showLoanDetail, setShowLoanDetail] = useState(false);
   const [selectedLoanForDetail, setSelectedLoanForDetail] = useState<Loan | null>(null);
+  const [selectedLoanForSubmit, setSelectedLoanForSubmit] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { toasts, removeToast, success, error } = useToast();
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
@@ -163,6 +164,11 @@ function AppContent() {
     }
   };
 
+  const openSubmitForLoan = (loanId: string) => {
+    setSelectedLoanForSubmit(loanId);
+    setActiveTab('submit');
+  };
+
   const handleTabChange = (tab: "home" | "submit" | "history" | "profile") => {
     setActiveTab(tab);
   };
@@ -197,7 +203,7 @@ function AppContent() {
             username={username}
             currentLoan={currentLoan}
             onViewDetails={() => { setSelectedLoanForDetail(currentLoan); setShowLoanDetail(true); }}
-            onUploadProof={() => setActiveTab("submit")}
+            onUploadProof={(loanId) => openSubmitForLoan(loanId)}
             totalLoans={allLoans.length}
             pendingCount={pendingLoans.length}
           />
@@ -207,6 +213,7 @@ function AppContent() {
             userPhone={userProfile.phone}
             onSubmitProof={handleSubmitProof}
             pendingLoans={pendingLoans}
+            initialLoan={selectedLoanForSubmit}
             onShowToast={(type, title, description) => {
               if (type === 'success') success(title, description);
               else error(title, description);

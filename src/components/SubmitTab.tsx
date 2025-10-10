@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -39,13 +39,15 @@ interface SubmitTabProps {
   }) => void;
   onNavigateToDashboard?: () => void;
   onShowToast?: (type: 'success' | 'error', title: string, description?: string) => void;
+  initialLoan?: string | null;
 }
 
 export function SubmitTab({ 
   userPhone, 
   pendingLoans,
   onSubmitProof, 
-  onShowToast 
+  onShowToast,
+  initialLoan = null,
 }: SubmitTabProps) {
   const { t } = useLanguage();
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
@@ -100,6 +102,14 @@ export function SubmitTab({
     setPhotos([]);
     setVideos([]);
   };
+
+  // If an initial loan id is provided (from Home), pre-select it
+  useEffect(() => {
+    if (initialLoan) {
+      const loan = pendingLoans.find(l => l.id === initialLoan) || null;
+      if (loan) setSelectedLoan(loan);
+    }
+  }, [initialLoan, pendingLoans]);
 
   const handleBackToList = () => {
     setSelectedLoan(null);
