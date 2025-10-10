@@ -167,27 +167,35 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 aria-label="Search history"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by Loan ID or Purpose..."
-                className="h-10 w-full rounded-xl border border-border bg-input-background pl-12 pr-4 text-sm"
+                className="h-10 w-full rounded-xl border border-border bg-input-background pl-16 pr-4 text-sm"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value as any)} className="h-10 rounded-xl border border-border bg-input-background px-3">
-                <option value="date">Sort: Date</option>
-                <option value="amount">Sort: Amount</option>
-                <option value="purpose">Sort: Purpose</option>
-              </select>
-              <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as any)} className="h-10 rounded-xl border border-border bg-input-background px-3">
-                <option value="desc">Desc</option>
-                <option value="asc">Asc</option>
-              </select>
+              <div className="relative">
+                <div className="relative inline-block text-left">
+                  <button className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm" onClick={() => setFilterOpen(false)}>
+                    Sort: {sortBy === 'date' ? 'Date' : sortBy === 'amount' ? 'Amount' : 'Purpose'}
+                  </button>
+                  <div className="absolute right-0 mt-2 w-44 rounded-xl bg-background border border-border shadow-lg p-2 hidden group-hover:block">
+                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('date')}>Date</button>
+                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('amount')}>Amount</button>
+                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('purpose')}>Purpose</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative">
+                <button className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm" onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}>{sortOrder === 'asc' ? 'Asc' : 'Desc'}</button>
+              </div>
+
               <button onClick={() => setFilterOpen(!filterOpen)} className="h-10 px-3 rounded-xl bg-accent/50 border border-border">Filter</button>
             </div>
           </div>
@@ -196,8 +204,8 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
             <div className="p-3 rounded-xl border border-border bg-muted/10 grid grid-cols-1 gap-3">
               <div className="grid grid-cols-3 gap-3">
                 <input placeholder="Purpose contains..." value={filterPurpose} onChange={e => setFilterPurpose(e.target.value)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
-                <input type="date" placeholder="From" value={filterDateFrom ?? ""} onChange={e => setFilterDateFrom(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
-                <input type="date" placeholder="To" value={filterDateTo ?? ""} onChange={e => setFilterDateTo(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
+                <input type="text" placeholder="From (YYYY-MM-DD)" value={filterDateFrom ?? ""} onChange={e => setFilterDateFrom(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
+                <input type="text" placeholder="To (YYYY-MM-DD)" value={filterDateTo ?? ""} onChange={e => setFilterDateTo(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <input type="number" placeholder="Min Amount" value={filterAmountMin ?? ""} onChange={e => setFilterAmountMin(e.target.value ? Number(e.target.value) : null)} className="rounded-xl border border-border px-3 h-10" />
