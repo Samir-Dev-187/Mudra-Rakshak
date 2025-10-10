@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Shield, Phone, Lock, Eye, EyeOff, BadgeCheck, AlertCircle } from "lucide-react";
+import { Shield, Phone, Lock, Eye, EyeOff, BadgeCheck, AlertCircle, Loader2 } from "lucide-react";
 import { BannerSlider } from "./BannerSlider";
 import { CaptchaWidget } from "./CaptchaWidget";
 import { OTPVerification } from "./OTPVerification";
@@ -12,7 +12,6 @@ import cloudflareIcon from "figma:asset/f7074c755a269d15e1fe438b205f0329a7bc2ca3
 import languagesIcon from "figma:asset/0f12975204dbf21c51f78fd82be515fe752387f4.png";
 import appIcon from "figma:asset/feaec1ed4b371271ebb399eac4e26368651ddbff.png";
 
-// YEH LINE UPDATE HUI HAI
 const API_URL = import.meta.env.MODE === 'production'
   ? 'https://mudra-rakshak-backend.onrender.com'
   : 'http://127.0.0.1:5000';
@@ -26,29 +25,17 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [password, setPassword] = useState("");
   const [showOTP, setShowOTP] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [phoneFocused, setPhoneFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
   const [captchaVerified, setCaptchaVerified] = useState(false);
-  const [phoneError, setPhoneError] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [phoneShake, setPhoneShake] = useState(false);
   const [passwordShake, setPasswordShake] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false); // <-- Naya state
   const { t } = useLanguage();
-
-  const validatePhone = (value: string): boolean => {
-    return value === "9876543210";
-  };
-
-  const validatePassword = (value: string): boolean => {
-    return value === "Password123!";
-  };
-
+  
   const isFormValid = phone && password && captchaVerified;
 
   const handlePhoneChange = (value: string) => {
     const numericValue = value.replace(/\D/g, "").slice(0, 10);
     setPhone(numericValue);
-    setPhoneError("");
   };
 
   const handlePasswordChange = (value: string) => {
@@ -57,9 +44,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   };
 
   const handleLogin = async () => {
-    if (!isFormValid) return;
+    if (!isFormValid || isLoggingIn) return;
+
+    setIsLoggingIn(true); // <-- Loading shuru
+    setPasswordError("");
 
     try {
+      // Simulate network delay for better UX
+      await new Promise(resolve => setTimeout(resolve, 500)); 
+      
       const response = await fetch(`${API_URL}/api/login`, {
         method: 'POST',
         headers: {
@@ -80,6 +73,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     } catch (error) {
       console.error('Login request failed:', error);
       setPasswordError("Login failed. Is the backend server running?");
+    } finally {
+      setIsLoggingIn(false); // <-- Loading khatm
     }
   };
 
@@ -94,6 +89,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#1E88E5] via-[#1976D2] to-[#26C6DA] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Background elements... */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-10 left-10 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#26C6DA]/10 rounded-full blur-3xl"></div>
@@ -105,6 +101,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       </div>
 
       <div className="w-full max-w-md relative z-10 animate-fade-in">
+        {/* Header section... */}
         <div className="text-center mb-8 animate-slide-up">
           <div className="inline-flex items-center justify-center w-24 h-24 bg-white rounded-full shadow-premium-lg mb-6 relative overflow-hidden">
             <img src={appIcon} alt="Mudra Rakshak" className="w-full h-full object-cover rounded-full relative z-10" />
@@ -128,9 +125,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           <div className="space-y-6">
             <div className="relative">
-              <div className={`relative ${phoneShake ? 'animate-shake' : ''}`}>
+              <div className="relative">
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
-                  <Phone className={`w-5 h-5 transition-smooth ${phoneError ? 'text-[#D32F2F]' : 'text-gray-400'}`} />
+                  <Phone className="w-5 h-5 text-gray-400" />
                 </div>
                 <Input
                   id="phone"
@@ -138,24 +135,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   inputMode="numeric"
                   value={phone}
                   onChange={(e) => handlePhoneChange(e.target.value)}
-                  onFocus={() => {
-                    setPhoneError("");
-                  }}
                   placeholder="Phone Number"
-                  className={`h-14 pl-14 pr-4 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 ${
-                    phoneError 
-                      ? 'border-[#D32F2F] focus:border-[#D32F2F] focus:ring-0' 
-                      : 'border-gray-200 focus:border-[#1E88E5] focus:ring-0'
-                  }`}
+                  className="h-14 pl-14 pr-4 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 border-gray-200 focus:border-[#1E88E5] focus:ring-0"
                   maxLength={10}
                 />
               </div>
-              {phoneError && (
-                <div className="flex items-center gap-2 mt-2 text-[#D32F2F] animate-slide-down">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <p className="text-xs">{phoneError}</p>
-                </div>
-              )}
             </div>
 
             <div className="relative">
@@ -168,9 +152,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => handlePasswordChange(e.target.value)}
-                  onFocus={() => {
-                    setPasswordError("");
-                  }}
                   placeholder="Password"
                   className={`h-14 pl-14 pr-14 rounded-2xl border-2 transition-smooth bg-gray-50 placeholder:text-gray-400 ${
                     passwordError 
@@ -204,13 +185,20 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
             <Button
               onClick={handleLogin}
-              disabled={!isFormValid}
-              className="w-full h-14 rounded-2xl bg-gradient-to-r from-[#1E88E5] to-[#2E7D32] hover:from-[#1976D2] hover:to-[#1B5E20] text-white shadow-lg hover:shadow-xl text-lg transition-smooth active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+              disabled={!isFormValid || isLoggingIn}
+              className="w-full h-14 rounded-2xl bg-gradient-to-r from-[#1E88E5] to-[#2E7D32] hover:from-[#1976D2] hover:to-[#1B5E20] text-white shadow-lg hover:shadow-xl text-lg transition-smooth active:scale-95 disabled:opacity-50 disabled:cursor-wait disabled:active:scale-100"
               style={{
-                boxShadow: isFormValid ? '0 8px 24px rgba(30, 136, 229, 0.3)' : 'none'
+                boxShadow: (isFormValid && !isLoggingIn) ? '0 8px 24px rgba(30, 136, 229, 0.3)' : 'none'
               }}
             >
-              {t('loginSecurely')}
+              {isLoggingIn ? (
+                <>
+                  <Loader2 className="w-6 h-6 mr-2 animate-spin" />
+                  Logging in...
+                </>
+              ) : (
+                t('loginSecurely')
+              )}
             </Button>
           </div>
 
