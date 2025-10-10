@@ -27,25 +27,23 @@ interface Loan {
   requiresVerification?: boolean;
 }
 
-// Prop types ko update karein taaki woh File arrays le sakein
 interface SubmitTabProps {
   userPhone: string;
   pendingLoans: Loan[];
   onSubmitProof: (data: {
     loanId: string;
-    photos: File[]; // Ab yeh File[] hai
-    videos: File[]; // Ab yeh File[] hai
+    photos: File[];
+    videos: File[];
     location: string;
-  }) => void;
-  onNavigateToDashboard?: () => void;
+  }) => Promise<void>; // Isey Promise<void> mein badal diya hai
   onShowToast?: (type: 'success' | 'error', title: string, description?: string) => void;
   initialLoan?: string | null;
 }
 
-export function SubmitTab({ 
-  userPhone, 
+export function SubmitTab({
+  userPhone,
   pendingLoans,
-  onSubmitProof, 
+  onSubmitProof,
   onShowToast,
   initialLoan = null,
 }: SubmitTabProps) {
@@ -56,6 +54,7 @@ export function SubmitTab({
   const [videos, setVideos] = useState<File[]>([]);
   const [currentLocation] = useState("Mumbai, Maharashtra");
   const [currentTime] = useState(new Date().toLocaleString("en-IN"));
+  const [isSubmitting, setIsSubmitting] = useState(false); // State pehle se hai
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -84,15 +83,24 @@ export function SubmitTab({
     setLocationEnabled(true);
   };
 
-  const handleSubmit = () => {
+  // *** handleSubmit FUNCTION KO UPDATE KIYA GAYA HAI ***
+  const handleSubmit = async () => {
     if (selectedLoan && locationEnabled && (photos.length > 0 || videos.length > 0)) {
-      onSubmitProof({
-        loanId: selectedLoan.id,
-        photos,
-        videos,
-        location: currentLocation,
-      });
-      // Form reset yahan nahi hoga, App.tsx me hoga
+      setIsSubmitting(true); // Submission shuru hote hi loading state set karein
+      try {
+        await onSubmitProof({
+          loanId: selectedLoan.id,
+          photos,
+          videos,
+          location: currentLocation,
+        });
+        // Success ke baad App.tsx popup dikhayega
+      } catch (error) {
+        // Agar koi error aaye
+        onShowToast?.('error', 'Submission Failed', 'Something went wrong while submitting.');
+      } finally {
+        setIsSubmitting(false); // Process khatam hone par loading state hatayein
+      }
     }
   };
 
@@ -103,7 +111,6 @@ export function SubmitTab({
     setVideos([]);
   };
 
-  // If an initial loan id is provided (from Home), pre-select it
   useEffect(() => {
     if (initialLoan) {
       const loan = pendingLoans.find(l => l.id === initialLoan) || null;
@@ -119,8 +126,9 @@ export function SubmitTab({
   };
 
   if (!selectedLoan) {
+    // ... (Loan selection wala JSX, usmein koi change nahi hai)
     return (
-      <div className="flex-1 overflow-y-auto pb-24">
+        <div className="flex-1 overflow-y-auto pb-24">
         <div className="sticky top-0 z-10 glass-card px-5 pt-8 pb-4 shadow-sm border-b border-border">
           <div className="flex items-center gap-2">
             <FileText className="w-6 h-6 text-primary dark:text-primary" />
@@ -198,6 +206,7 @@ export function SubmitTab({
 
   return (
     <div className="flex-1 overflow-y-auto pb-24">
+      {/* ... (Header JSX same as before) ... */}
       <div className="sticky top-0 z-10 glass-card px-5 pt-8 pb-4 shadow-sm border-b border-border">
         <button onClick={handleBackToList} className="flex items-center gap-2 text-primary dark:text-primary mb-3 hover:underline">
           <ArrowLeft className="w-4 h-4" />
@@ -206,8 +215,9 @@ export function SubmitTab({
         <h2 className="text-foreground dark:text-foreground">{t("uploadProof")}</h2>
         <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">{t("loanId")}: {selectedLoan.id}</p>
       </div>
-      
+
       <div className="px-5 pb-8 pt-4 animate-slide-up">
+        {/* ... (Loan Details, Phone, Location JSX same as before) ... */}
         <div className="glass-card rounded-2xl p-5 mb-5 shadow-premium border border-border">
           <h4 className="text-foreground dark:text-foreground mb-3">{t("loanAmount")}</h4>
           <p className="text-primary dark:text-primary mb-2">₹{selectedLoan.amount}</p>
@@ -248,7 +258,7 @@ export function SubmitTab({
               </div>
             )}
           </div>
-
+        
           <div>
             <input type="file" ref={photoInputRef} onChange={handlePhotoSelect} accept="image/*" multiple className="hidden"/>
             <input type="file" ref={videoInputRef} onChange={handleVideoSelect} accept="video/*" multiple className="hidden"/>
@@ -267,8 +277,20 @@ export function SubmitTab({
             </div>
           </div>
 
-          <Button onClick={handleSubmit} disabled={!locationEnabled || (photos.length === 0 && videos.length === 0)} className="w-full h-14 rounded-xl bg-success dark:bg-success hover:bg-success/90 text-white shadow-premium hover:shadow-premium-lg mt-6 transition-smooth active:scale-95 disabled:opacity-50">
-            Submit Proof
+          {/* *** SUBMIT BUTTON KO UPDATE KIYA GAYA HAI *** */}
+          <Button
+            onClick={handleSubmit}
+            disabled={!locationEnabled || (photos.length === 0 && videos.length === 0) || isSubmitting}
+            className="w-full h-14 rounded-xl bg-success dark:bg-success hover:bg-success/90 text-white shadow-premium hover:shadow-premium-lg mt-6 transition-smooth active:scale-95 disabled:opacity-50"
+          >
+            {isSubmitting ? (
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Submitting...</span>
+              </div>
+            ) : (
+              "Submit Proof"
+            )}
           </Button>
         </div>
       </div>
