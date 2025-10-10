@@ -43,6 +43,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
   const [filterDateTo, setFilterDateTo] = useState<string | null>(null);
   const [filterAmountMin, setFilterAmountMin] = useState<number | null>(null);
   const [filterAmountMax, setFilterAmountMax] = useState<number | null>(null);
+  // sort menu removed; we'll cycle sort options on click
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -167,8 +168,8 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
-              {/* icon z-index lowered so it doesn't cover the placeholder text visually */}
-              <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 z-0" />
+              {/* search icon visible at left edge; input padded so placeholder doesn't overlap */}
+              <Search style={{ left: 8 }} className="pointer-events-none absolute top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 z-30" />
               <input
                 aria-label="Search history"
                 type="text"
@@ -181,20 +182,16 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="relative">
-                <div className="relative inline-block text-left">
-                  <button className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm" onClick={() => setFilterOpen(false)}>
-                    Sort: {sortBy === 'date' ? 'Date' : sortBy === 'amount' ? 'Amount' : 'Purpose'}
-                  </button>
-                  <div className="absolute right-0 mt-2 w-44 rounded-xl bg-background border border-border shadow-lg p-2 hidden group-hover:block">
-                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('date')}>Date</button>
-                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('amount')}>Amount</button>
-                    <button className="w-full text-left px-2 py-1 rounded hover:bg-muted/10" onClick={() => setSortBy('purpose')}>Purpose</button>
-                  </div>
-                </div>
+              <div>
+                <button
+                  className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm"
+                  onClick={() => setSortBy(sortBy === 'date' ? 'amount' : sortBy === 'amount' ? 'purpose' : 'date')}
+                >
+                  Sort: {sortBy === 'date' ? 'Date' : sortBy === 'amount' ? 'Amount' : 'Purpose'}
+                </button>
               </div>
 
-              <div className="relative">
+              <div>
                 <button className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm" onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}>{sortOrder === 'asc' ? 'Asc' : 'Desc'}</button>
               </div>
 

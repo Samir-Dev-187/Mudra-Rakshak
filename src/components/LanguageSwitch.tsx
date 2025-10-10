@@ -131,7 +131,6 @@ export const translations = {
     
     // General
     dashboard: "Dashboard",
-    submit: "Submit",
     history: "History",
     profile: "Profile",
   },
@@ -169,7 +168,6 @@ export const translations = {
     
     // General
     dashboard: "डैशबोर्ड",
-    submit: "जमा करें",
     history: "इतिहास",
     profile: "प्रोफ़ाइल",
   }
