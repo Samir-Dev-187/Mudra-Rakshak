@@ -40,7 +40,7 @@ def analyze_image_with_gemini(image_path, loan_purpose):
     print(f"Analyzing image: {image_path} for purpose: {loan_purpose}")
     
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-pro-vision')
         img = Image.open(image_path)
         
         prompt = f"Analyze the image. The user took this for a loan for '{loan_purpose}'. Does the image contain anything relevant to this purpose? Answer with only 'Yes' or 'No'."
