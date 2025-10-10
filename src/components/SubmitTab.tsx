@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ArrowLeft,
   Loader2,
+  Search, // <-- Naya icon import kiya gaya
 } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { useLanguage } from "./LanguageContext";
@@ -53,14 +54,20 @@ export function SubmitTab({
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [videos, setVideos] = useState<File[]>([]);
-
-  // States
   const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleString("en-IN"));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latLon, setLatLon] = useState<string | null>(null);
+
+  // --- Search ke liye naye badlav ---
+  const [searchQuery, setSearchQuery] = useState(""); 
+  const filteredLoans = pendingLoans.filter(loan => 
+    loan.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    loan.purpose.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  // --- Yahan tak ---
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -212,48 +219,45 @@ export function SubmitTab({
              </div>
            ) : (
              <>
-               <div className="glass-card rounded-2xl p-6 mb-5 shadow-premium animate-slide-up border border-border">
-                 <h4 className="text-foreground dark:text-foreground mb-3 flex items-center gap-2">
-                   <span className="w-6 h-6 bg-primary dark:bg-primary text-white rounded-full flex items-center justify-center text-sm">ℹ</span>
-                   How to Submit
-                 </h4>
-                 <ul className="space-y-2 text-sm text-muted-foreground dark:text-muted-foreground">
-                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">1.</span><span>Select a loan from the list below</span></li>
-                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">2.</span><span>Enable location (geo-tag auto-detected)</span></li>
-                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">3.</span><span>Upload clear photos/videos of purchased assets</span></li>
-                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">4.</span><span>Submit for AI validation and officer review</span></li>
-                 </ul>
+               {/* --- Search Bar UI --- */}
+               <div className="relative mb-5 animate-slide-up">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                 <Input 
+                   type="text"
+                   placeholder="Search by Loan ID or Purpose..."
+                   className="h-12 pl-12 rounded-xl bg-input-background dark:bg-input-background border-border dark:border-border"
+                   value={searchQuery}
+                   onChange={(e) => setSearchQuery(e.target.value)}
+                 />
                </div>
-
-               <Alert className="mb-5 bg-destructive/10 dark:bg-destructive/20 border-destructive dark:border-destructive rounded-2xl shadow-premium animate-slide-up">
-                 <AlertTriangle className="h-5 w-5 text-destructive dark:text-destructive" />
-                 <AlertDescription className="text-sm text-foreground dark:text-foreground ml-2">
-                   <span className="block mb-1"><strong>⚠️ WARNING - Legal Consequences</strong></span>
-                   Do NOT upload fake, copied, AI-generated, or internet images/videos. Fraudulent submissions will lead to strict legal action.
-                 </AlertDescription>
-               </Alert>
+               {/* --- Yahan tak --- */}
 
                <div className="space-y-3">
-                 <h4 className="text-foreground dark:text-foreground mb-3">{t("selectLoanToVerify")}</h4>
-                 {pendingLoans.map((loan, index) => (
-                   <button
-                     key={loan.id}
-                     onClick={() => handleSelectLoan(loan)}
-                     className="w-full glass-card rounded-2xl p-5 shadow-premium hover:shadow-premium-lg transition-smooth active:scale-98 text-left animate-slide-up border border-border"
-                     style={{ animationDelay: `${index * 0.1}s` }}
-                   >
-                     <div className="flex items-center justify-between mb-3">
-                       <div className="flex-1">
-                         <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-1">{t("loanId")}: {loan.id}</p>
-                         <p className="text-primary dark:text-primary mb-1">₹{loan.amount}</p>
-                         <p className="text-sm text-foreground dark:text-foreground">{loan.purpose}</p>
+                 {filteredLoans.length > 0 ? (
+                   filteredLoans.map((loan, index) => (
+                     <button
+                       key={loan.id}
+                       onClick={() => handleSelectLoan(loan)}
+                       className="w-full glass-card rounded-2xl p-5 shadow-premium hover:shadow-premium-lg transition-smooth active:scale-98 text-left animate-slide-up border border-border"
+                       style={{ animationDelay: `${index * 0.05}s` }}
+                     >
+                       <div className="flex items-center justify-between mb-3">
+                         <div className="flex-1">
+                           <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-1">{t("loanId")}: {loan.id}</p>
+                           <p className="text-primary dark:text-primary mb-1">₹{loan.amount}</p>
+                           <p className="text-sm text-foreground dark:text-foreground">{loan.purpose}</p>
+                         </div>
+                         <ChevronRight className="w-5 h-5 text-primary dark:text-primary flex-shrink-0" />
                        </div>
-                       <ChevronRight className="w-5 h-5 text-primary dark:text-primary flex-shrink-0" />
-                     </div>
-                     <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground"><Clock className="w-3 h-3" /><span>Disbursed: {loan.disbursalDate}</span></div>
-                     <div className="mt-3 p-2 rounded-lg bg-warning/10 dark:bg-warning/20 border border-warning/20"><p className="text-xs text-warning dark:text-warning">{t("pending")} - {t("uploadProof")}</p></div>
-                   </button>
-                 ))}
+                       <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground"><Clock className="w-3 h-3" /><span>Disbursed: {loan.disbursalDate}</span></div>
+                       <div className="mt-3 p-2 rounded-lg bg-warning/10 dark:bg-warning/20 border border-warning/20"><p className="text-xs text-warning dark:text-warning">{t("pending")} - {t("uploadProof")}</p></div>
+                     </button>
+                   ))
+                 ) : (
+                   <div className="text-center py-8">
+                     <p className="text-muted-foreground">No loans found matching your search.</p>
+                   </div>
+                 )}
                </div>
              </>
            )}
