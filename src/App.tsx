@@ -114,14 +114,14 @@ function AppContent() {
     }, 400);
   };
 
-  const handleSubmitProof = async (data: {
+const handleSubmitProof = async (data: {
     loanId: string;
     photos: File[];
     videos: File[];
     location: string;
   }) => {
     const allFiles = [...data.photos, ...data.videos];
-    const uploadedFileNames: string[] = [];
+    const uploadedFileUrls: string[] = []; // Change variable name to urls
 
     for (const file of allFiles) {
       const formData = new FormData();
@@ -133,7 +133,8 @@ function AppContent() {
         });
         const uploadResult = await uploadResponse.json();
         if (uploadResult.success) {
-          uploadedFileNames.push(uploadResult.filename);
+          // Backend ab 'filename' mein URL bhej raha hai
+          uploadedFileUrls.push(uploadResult.filename); 
         } else {
           error("Upload Failed", `Could not upload ${file.name}.`);
           return;
@@ -153,7 +154,7 @@ function AppContent() {
                 loanId: data.loanId,
                 location: data.location,
                 timestamp: now,
-                uploadedProofs: uploadedFileNames,
+                uploadedProofs: uploadedFileUrls, // Send URLs instead of names
             }),
         });
         const result = await response.json();

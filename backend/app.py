@@ -7,6 +7,8 @@ import google.generativeai as genai
 from PIL import Image
 from dotenv import load_dotenv
 from datetime import datetime
+import cloudinary
+import cloudinary.uploader
 
 load_dotenv()
 
@@ -17,14 +19,29 @@ except KeyError:
     print("API Key not found. Make sure you have a .env file with GOOGLE_API_KEY set.")
     exit()
 
-UPLOAD_FOLDER = 'uploads'
+# Cloudinary ko configure karein
+try:
+    cloudinary.config( 
+        cloud_name = os.environ["CLOUDINARY_CLOUD_NAME"], 
+        api_key = os.environ["CLOUDINARY_API_KEY"], 
+        api_secret = os.environ["CLOUDINARY_API_SECRET"],
+        secure=True
+    )
+    print("Cloudinary configured successfully!")
+except KeyError:
+    print("Cloudinary credentials not found in environment variables.")
+    exit()
+
+
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov'}
 
 app = Flask(__name__)
 CORS(app, origins=["https://mudra-rakshak.vercel.app", "http://localhost:3000"], supports_credentials=True)
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+# Ab local upload folder ki zaroorat nahi
+# UPLOAD_FOLDER = 'uploads'
+# app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+# os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 def allowed_file(filename):
     return '.' in filename and \
@@ -35,14 +52,22 @@ def get_db_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
-def analyze_image_with_gemini(image_path, loan_purpose):
-    """Gemini AI ka use karke image ko analyze karta hai."""
-    print(f"Analyzing image: {image_path} for purpose: {loan_purpose}")
+def analyze_image_with_gemini(image_url, loan_purpose):
+    """Gemini AI ka use karke Cloudinary URL se image ko analyze karta hai."""
+    print(f"Analyzing image from URL: {image_url} for purpose: {loan_purpose}")
     
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash-latest') # Updated model name
-        img = Image.open(image_path)
+        model = genai.GenerativeModel('gemini-1.5-flash-latest')
         
+        # NOTE: Gemini abhi seedhe image URLs ko support nahi karta hai
+        # Hum pehle image download karenge, fir analyze karenge
+        # Iske liye 'requests' library ki zaroorat hogi
+        import requests
+        from io import BytesIO
+
+        response = requests.get(image_url)
+        img = Image.open(BytesIO(response.content))
+
         prompt = f"Analyze the image. The user took this for a loan for '{loan_purpose}'. Does the image contain anything relevant to this purpose? Answer with only 'Yes' or 'No'."
         
         response = model.generate_content([prompt, img])
@@ -88,7 +113,8 @@ def submit_proof():
     loan_id = data.get('loanId')
     location = data.get('location')
     timestamp = data.get('timestamp')
-    proof_files = data.get('uploadedProofs', [])
+    # Ab humein file ke naam nahi, Cloudinary ke URLs milenge
+    proof_urls = data.get('uploadedProofs', []) 
     
     if not loan_id:
         return jsonify({"success": False, "message": "Loan ID is required."}), 400
@@ -96,30 +122,26 @@ def submit_proof():
     conn = get_db_connection()
     
     try:
-        # Step 1: Pehle 'uploaded' status set karein
-        proof_files_string = ",".join(proof_files)
+        proof_urls_string = ",".join(proof_urls)
         conn.execute(
             'UPDATE loans SET location = ?, uploadedAt = ?, requiresVerification = ?, status = ?, uploadedProofs = ?, verificationStep = ? WHERE id = ?',
-            (location, timestamp, 0, 'pending', proof_files_string, 'uploaded', loan_id)
+            (location, timestamp, 0, 'pending', proof_urls_string, 'uploaded', loan_id)
         )
         conn.commit()
 
-        # Loan purpose database se fetch karein
         loan = conn.execute('SELECT purpose FROM loans WHERE id = ?', (loan_id,)).fetchone()
         if not loan:
             return jsonify({"success": False, "message": "Loan ID not found."}), 404
         loan_purpose = loan['purpose']
 
-        # Step 2: AI Validation chalaayein
         ai_validation_result = "Skipped"
-        image_files = [f for f in proof_files if f.rsplit('.', 1)[1].lower() in {'png', 'jpg', 'jpeg', 'gif'}]
+        # Ab hum URL se image files dhoondhenge
+        image_urls = [url for url in proof_urls if any(ext in url for ext in ['png', 'jpg', 'jpeg', 'gif'])]
 
-        if image_files:
-            first_image_path = os.path.join(app.config['UPLOAD_FOLDER'], image_files[0])
-            if os.path.exists(first_image_path):
-                ai_validation_result = analyze_image_with_gemini(first_image_path, loan_purpose)
+        if image_urls:
+            # Sirf pehli image ko analyze kareinge
+            ai_validation_result = analyze_image_with_gemini(image_urls[0], loan_purpose)
         
-        # Step 3: AI result ke saath database ko update karein
         ai_timestamp = datetime.now().strftime("%d %b %Y, %I:%M %p")
         conn.execute(
             'UPDATE loans SET ai_validation = ?, aiValidatedAt = ?, verificationStep = ? WHERE id = ?',
@@ -148,11 +170,17 @@ def upload_file():
         return jsonify({"success": False, "message": "No selected file."}), 400
         
     if file and allowed_file(file.filename):
-        filename = secure_filename(file.filename)
-        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        file.save(file_path)
-        print(f"File saved: {filename}")
-        return jsonify({"success": True, "filename": filename})
+        try:
+            # Cloudinary par upload karein
+            upload_result = cloudinary.uploader.upload(file, resource_type="auto")
+            # Humein file ka secure URL milega
+            file_url = upload_result.get('secure_url')
+            print(f"File uploaded to Cloudinary: {file_url}")
+            # Frontend ko local filename ke bajaye URL return karein
+            return jsonify({"success": True, "filename": file_url})
+        except Exception as e:
+            print(f"Cloudinary upload error: {e}")
+            return jsonify({"success": False, "message": "Failed to upload to cloud storage."}), 500
     else:
         return jsonify({"success": False, "message": "File type not allowed."}), 400
 
