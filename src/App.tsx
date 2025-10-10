@@ -45,6 +45,10 @@ interface UserProfile {
   digiLockerLinked: boolean;
 }
 
+const API_URL = process.env.NODE_ENV === 'production'
+  ? 'https://mudra-rakshak-backend.onrender.com'
+  : 'http://127.0.0.1:5000';
+
 function AppContent() {
   const [showSplash, setShowSplash] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -61,7 +65,7 @@ function AppContent() {
   const [allLoans, setAllLoans] = useState<Loan[]>([]);
 
   const fetchLoans = () => {
-    fetch('https://mudra-rakshak-backend.onrender.com/api/loans')
+    fetch(`${API_URL}/api/loans`)
       .then(response => response.json())
       .then(data => setAllLoans(data))
       .catch(err => {
@@ -122,7 +126,7 @@ function AppContent() {
       const formData = new FormData();
       formData.append('file', file);
       try {
-        const uploadResponse = await fetch('https://mudra-rakshak-backend.onrender.com/api/upload', {
+        const uploadResponse = await fetch(`${API_URL}/api/upload`, {
           method: 'POST',
           body: formData,
         });
@@ -141,7 +145,7 @@ function AppContent() {
 
     const now = new Date().toLocaleString("en-IN");
     try {
-        const response = await fetch('https://mudra-rakshak-backend.onrender.com/api/submit_proof', {
+        const response = await fetch(`${API_URL}/api/submit_proof`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

@@ -12,6 +12,11 @@ import cloudflareIcon from "figma:asset/f7074c755a269d15e1fe438b205f0329a7bc2ca3
 import languagesIcon from "figma:asset/0f12975204dbf21c51f78fd82be515fe752387f4.png";
 import appIcon from "figma:asset/feaec1ed4b371271ebb399eac4e26368651ddbff.png";
 
+// NAYA VARIABLE ADD KIYA HAI
+const API_URL = process.env.NODE_ENV === 'production'
+  ? 'https://mudra-rakshak-backend.onrender.com'
+  : 'http://127.0.0.1:5000';
+
 interface LoginScreenProps {
   onLogin: (username: string) => void;
 }
@@ -55,7 +60,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     if (!isFormValid) return;
 
     try {
-      const response = await fetch('https://mudra-rakshak-backend.onrender.com/api/login', {
+      const response = await fetch(`${API_URL}/api/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
