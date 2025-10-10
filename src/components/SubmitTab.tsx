@@ -13,7 +13,7 @@ import {
   ChevronRight,
   ArrowLeft,
   Loader2,
-  Search, // <-- Naya icon import kiya gaya
+  Search, // <-- Yeh line add karein
 } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { useLanguage } from "./LanguageContext";
@@ -54,6 +54,8 @@ export function SubmitTab({
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [videos, setVideos] = useState<File[]>([]);
+
+  // States
   const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -67,7 +69,6 @@ export function SubmitTab({
     loan.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
     loan.purpose.toLowerCase().includes(searchQuery.toLowerCase())
   );
-  // --- Yahan tak ---
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -219,6 +220,27 @@ export function SubmitTab({
              </div>
            ) : (
              <>
+               <div className="glass-card rounded-2xl p-6 mb-5 shadow-premium animate-slide-up border border-border">
+                 <h4 className="text-foreground dark:text-foreground mb-3 flex items-center gap-2">
+                   <span className="w-6 h-6 bg-primary dark:bg-primary text-white rounded-full flex items-center justify-center text-sm">ℹ</span>
+                   How to Submit
+                 </h4>
+                 <ul className="space-y-2 text-sm text-muted-foreground dark:text-muted-foreground">
+                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">1.</span><span>Select a loan from the list below</span></li>
+                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">2.</span><span>Enable location (geo-tag auto-detected)</span></li>
+                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">3.</span><span>Upload clear photos/videos of purchased assets</span></li>
+                   <li className="flex items-start gap-2"><span className="text-primary dark:text-primary mt-0.5">4.</span><span>Submit for AI validation and officer review</span></li>
+                 </ul>
+               </div>
+
+               <Alert className="mb-5 bg-destructive/10 dark:bg-destructive/20 border-destructive dark:border-destructive rounded-2xl shadow-premium animate-slide-up">
+                 <AlertTriangle className="h-5 w-5 text-destructive dark:text-destructive" />
+                 <AlertDescription className="text-sm text-foreground dark:text-foreground ml-2">
+                   <span className="block mb-1"><strong>⚠️ WARNING - Legal Consequences</strong></span>
+                   Do NOT upload fake, copied, AI-generated, or internet images/videos. Fraudulent submissions will lead to strict legal action.
+                 </AlertDescription>
+               </Alert>
+
                {/* --- Search Bar UI --- */}
                <div className="relative mb-5 animate-slide-up">
                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -233,7 +255,8 @@ export function SubmitTab({
                {/* --- Yahan tak --- */}
 
                <div className="space-y-3">
-                 {filteredLoans.length > 0 ? (
+                 <h4 className="text-foreground dark:text-foreground mb-3">{t("selectLoanToVerify")}</h4>
+                  {filteredLoans.length > 0 ? (
                    filteredLoans.map((loan, index) => (
                      <button
                        key={loan.id}
