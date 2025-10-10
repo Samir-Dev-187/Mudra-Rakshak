@@ -6,6 +6,8 @@ from werkzeug.utils import secure_filename
 import google.generativeai as genai
 from PIL import Image
 from dotenv import load_dotenv
+from datetime import datetime
+
 load_dotenv()
 
 # Gemini AI ko configure karein
@@ -19,11 +21,9 @@ UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov'}
 
 app = Flask(__name__)
-CORS(app, origins=["https://mudra-rakshak.vercel.app"], supports_credentials=True)
+CORS(app, origins=["https://mudra-rakshak.vercel.app", "http://localhost:3000"], supports_credentials=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-# YEH NAYI LINE ADD HUI HAI
-# Server start hone par 'uploads' folder check karega aur agar nahi hai toh bana dega
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 def allowed_file(filename):
@@ -32,7 +32,7 @@ def allowed_file(filename):
 
 def get_db_connection():
     conn = sqlite3.connect('database.db')
-    conn.row_factory = sqlite3.Row 
+    conn.row_factory = sqlite3.Row
     return conn
 
 def analyze_image_with_gemini(image_path, loan_purpose):
@@ -40,7 +40,7 @@ def analyze_image_with_gemini(image_path, loan_purpose):
     print(f"Analyzing image: {image_path} for purpose: {loan_purpose}")
     
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash-latest')
+        model = genai.GenerativeModel('gemini-1.5-flash-latest') # Updated model name
         img = Image.open(image_path)
         
         prompt = f"Analyze the image. The user took this for a loan for '{loan_purpose}'. Does the image contain anything relevant to this purpose? Answer with only 'Yes' or 'No'."
@@ -95,45 +95,47 @@ def submit_proof():
 
     conn = get_db_connection()
     
-    # Loan purpose database se fetch karein
-    loan = conn.execute('SELECT purpose FROM loans WHERE id = ?', (loan_id,)).fetchone()
-    if not loan:
-        conn.close()
-        return jsonify({"success": False, "message": "Loan ID not found."}), 404
-    loan_purpose = loan['purpose']
-
-    # AI Validation
-    ai_validation_passed = "Skipped" # Default agar koi image nahi hai
-    image_files = [f for f in proof_files if f.rsplit('.', 1)[1].lower() in {'png', 'jpg', 'jpeg', 'gif'}]
-
-    if image_files:
-        # Sirf pehli image ko check kareinge
-        first_image_path = os.path.join(app.config['UPLOAD_FOLDER'], image_files[0])
-        if os.path.exists(first_image_path):
-            ai_result = analyze_image_with_gemini(first_image_path, loan_purpose)
-            if ai_result == "Yes":
-                ai_validation_passed = "Yes"
-            else:
-                ai_validation_passed = "No"
-    
-    proof_files_string = ",".join(proof_files)
-
     try:
-        # Database mein naye 'ai_validation' column ke saath update karein
-        # (Aapko init_db.py bhi update karna hoga)
+        # Step 1: Pehle 'uploaded' status set karein
+        proof_files_string = ",".join(proof_files)
         conn.execute(
-            'UPDATE loans SET location = ?, timestamp = ?, requiresVerification = ?, status = ?, uploadedProofs = ?, ai_validation = ? WHERE id = ?',
-            (location, timestamp, 0, 'pending', proof_files_string, ai_validation_passed, loan_id)
+            'UPDATE loans SET location = ?, uploadedAt = ?, requiresVerification = ?, status = ?, uploadedProofs = ?, verificationStep = ? WHERE id = ?',
+            (location, timestamp, 0, 'pending', proof_files_string, 'uploaded', loan_id)
         )
         conn.commit()
+
+        # Loan purpose database se fetch karein
+        loan = conn.execute('SELECT purpose FROM loans WHERE id = ?', (loan_id,)).fetchone()
+        if not loan:
+            return jsonify({"success": False, "message": "Loan ID not found."}), 404
+        loan_purpose = loan['purpose']
+
+        # Step 2: AI Validation chalaayein
+        ai_validation_result = "Skipped"
+        image_files = [f for f in proof_files if f.rsplit('.', 1)[1].lower() in {'png', 'jpg', 'jpeg', 'gif'}]
+
+        if image_files:
+            first_image_path = os.path.join(app.config['UPLOAD_FOLDER'], image_files[0])
+            if os.path.exists(first_image_path):
+                ai_validation_result = analyze_image_with_gemini(first_image_path, loan_purpose)
+        
+        # Step 3: AI result ke saath database ko update karein
+        ai_timestamp = datetime.now().strftime("%d %b %Y, %I:%M %p")
+        conn.execute(
+            'UPDATE loans SET ai_validation = ?, aiValidatedAt = ?, verificationStep = ? WHERE id = ?',
+            (ai_validation_result, ai_timestamp, 'ai-validation', loan_id)
+        )
+        conn.commit()
+
     except Exception as e:
         print(f"Database update error: {e}")
-        conn.close() # Error aane par connection band karein
+        conn.rollback()
         return jsonify({"success": False, "message": "Failed to update database."}), 500
     finally:
         conn.close()
 
-    return jsonify({"success": True, "message": "Proof submitted and AI validation initiated."})
+    return jsonify({"success": True, "message": "Proof submitted and AI validation complete."})
+
 
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
