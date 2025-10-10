@@ -12,7 +12,7 @@ import {
   FileText,
   ChevronRight,
   ArrowLeft,
-  Loader2, // <-- Import the loader icon
+  Loader2,
 } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { useLanguage } from "./LanguageContext";
@@ -54,14 +54,13 @@ export function SubmitTab({
   const [photos, setPhotos] = useState<File[]>([]);
   const [videos, setVideos] = useState<File[]>([]);
 
-  // --- LOCATION STATE CHANGES ---
+  // States
   const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  // ------------------------------
-
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleString("en-IN"));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [latLon, setLatLon] = useState<string | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +80,6 @@ export function SubmitTab({
     }
   };
 
-  // --- UPDATED LOCATION FUNCTION ---
   const handleEnableLocation = () => {
     setIsFetchingLocation(true);
     setLocationError(null);
@@ -92,28 +90,34 @@ export function SubmitTab({
       return;
     }
 
+    const options = {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0,
+    };
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        const coordsString = `Lat: ${latitude.toFixed(5)}, Lon: ${longitude.toFixed(5)}`;
+        setLatLon(coordsString);
 
         try {
-          // OpenStreetMap API ko call karke address fetch karein
-          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`);
           const data = await response.json();
 
           if (data && data.address) {
             const address = data.address;
-            // Address ko format karein: village/town, district, state
             const formattedAddress = [
+              address.road || address.neighbourhood,
               address.village || address.town || address.city,
-              address.county || address.state_district,
+              address.state_district,
               address.state
             ].filter(Boolean).join(', ');
             
             setCurrentLocation(formattedAddress);
           } else {
-            // Agar address nahi mila to coordinates dikhayein
-            setCurrentLocation(`Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`);
+            setCurrentLocation("Could not find address for this location.");
           }
 
           setCurrentTime(new Date().toLocaleString("en-IN"));
@@ -122,8 +126,8 @@ export function SubmitTab({
 
         } catch (apiError) {
           setLocationError("Could not fetch address. Please check your internet connection.");
-          setCurrentLocation(`Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`); // Fallback to coordinates
-          setLocationEnabled(true); // Allow proceeding with coordinates
+          setCurrentLocation(coordsString);
+          setLocationEnabled(true);
         } finally {
           setIsFetchingLocation(false);
         }
@@ -135,20 +139,21 @@ export function SubmitTab({
           setLocationError("Could not get your location. Please try again.");
         }
         setIsFetchingLocation(false);
-      }
+      },
+      options
     );
   };
-  // ---------------------------------
 
   const handleSubmit = async () => {
     if (selectedLoan && locationEnabled && currentLocation && (photos.length > 0 || videos.length > 0)) {
+      const locationWithCoords = `${currentLocation} (${latLon})`;
       setIsSubmitting(true);
       try {
         await onSubmitProof({
           loanId: selectedLoan.id,
           photos,
           videos,
-          location: currentLocation,
+          location: locationWithCoords,
         });
       } catch (error) {
         onShowToast?.('error', 'Submission Failed', 'Something went wrong while submitting.');
@@ -160,12 +165,12 @@ export function SubmitTab({
 
   const handleSelectLoan = (loan: Loan) => {
     setSelectedLoan(loan);
-    // Reset all states when a new loan is selected
     setLocationEnabled(false);
     setCurrentLocation(null);
     setLocationError(null);
     setPhotos([]);
     setVideos([]);
+    setLatLon(null);
   };
   
   useEffect(() => {
@@ -179,8 +184,6 @@ export function SubmitTab({
     setSelectedLoan(null);
   };
   
-  // The loan list part remains unchanged, so I've omitted it for brevity.
-  // Just replace the whole file.
   if (!selectedLoan) {
     return (
         <div className="flex-1 overflow-y-auto pb-24">
@@ -271,25 +274,22 @@ export function SubmitTab({
       </div>
 
       <div className="px-5 pb-8 pt-4 animate-slide-up">
-        {/* Loan Details Card */}
         <div className="glass-card rounded-2xl p-5 mb-5 shadow-premium border border-border">
-            <h4 className="text-foreground dark:text-foreground mb-3">{t("loanAmount")}</h4>
-            <p className="text-primary dark:text-primary mb-2">₹{selectedLoan.amount}</p>
-            <p className="text-sm text-foreground dark:text-foreground mb-3">{selectedLoan.purpose}</p>
-            <div className="pt-3 border-t border-border">
-                <p className="text-xs text-muted-foreground dark:text-muted-foreground mb-1">{t("bankName")}</p>
-                <p className="text-sm text-foreground dark:text-foreground">{selectedLoan.bankName}</p>
-            </div>
+          <h4 className="text-foreground dark:text-foreground mb-3">{t("loanAmount")}</h4>
+          <p className="text-primary dark:text-primary mb-2">₹{selectedLoan.amount}</p>
+          <p className="text-sm text-foreground dark:text-foreground mb-3">{selectedLoan.purpose}</p>
+          <div className="pt-3 border-t border-border">
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground mb-1">{t("bankName")}</p>
+            <p className="text-sm text-foreground dark:text-foreground">{selectedLoan.bankName}</p>
+          </div>
         </div>
 
         <div className="space-y-5">
-          {/* Phone Number Input */}
           <div>
             <Label htmlFor="phone" className="text-foreground dark:text-foreground">Phone Number</Label>
             <Input id="phone" type="tel" value={userPhone} disabled className="mt-2 h-12 rounded-xl bg-input-background dark:bg-input-background border-border dark:border-border text-foreground dark:text-foreground"/>
           </div>
 
-          {/* --- UPDATED LOCATION SECTION --- */}
           <div>
             <Label className="text-foreground dark:text-foreground mb-2 block">Location Access</Label>
             {!locationEnabled ? (
@@ -313,6 +313,7 @@ export function SubmitTab({
                   <div className="flex-1">
                     <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-1">Location Detected</p>
                     <p className="text-foreground dark:text-foreground">{currentLocation}</p>
+                    {latLon && <p className="text-xs text-muted-foreground mt-1">{latLon}</p>}
                     <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground dark:text-muted-foreground">
                       <Clock className="w-3 h-3" />
                       <span>{currentTime}</span>
@@ -326,9 +327,7 @@ export function SubmitTab({
               <p className="text-xs text-destructive mt-2">{locationError}</p>
             )}
           </div>
-          {/* --------------------------------- */}
 
-          {/* Upload Buttons */}
           <div>
             <input type="file" ref={photoInputRef} onChange={handlePhotoSelect} accept="image/*" multiple className="hidden"/>
             <input type="file" ref={videoInputRef} onChange={handleVideoSelect} accept="video/*" multiple className="hidden"/>
@@ -347,7 +346,6 @@ export function SubmitTab({
             </div>
           </div>
 
-          {/* Submit Button */}
           <Button
             onClick={handleSubmit}
             disabled={!locationEnabled || (photos.length === 0 && videos.length === 0) || isSubmitting}
