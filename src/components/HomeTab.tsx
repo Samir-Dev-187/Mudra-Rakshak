@@ -13,6 +13,7 @@ interface Loan {
   location?: string;
   timestamp?: string;
   uploadedProofs?: string[];
+  requiresVerification?: boolean;
 }
 
 // Props ko update karein
@@ -131,7 +132,7 @@ export function HomeTab({
                   View Details
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
-                {currentLoan.status === "pending" && (
+                {(currentLoan.status === "pending" || currentLoan.requiresVerification) && (
                   <Button
                     onClick={() => onUploadProof(currentLoan.id)}
                     className="flex-1 h-12 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] text-white shadow-md hover:shadow-lg transition-smooth active:scale-95"
