@@ -242,12 +242,13 @@ export function SubmitTab({
                </Alert>
 
                {/* --- Search Bar UI --- */}
-                <div className="relative mb-5 animate-slide-up">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <Input 
+                <div className="relative mb-5 animate-slide-up" style={{ minHeight: 48 }}>
+                  <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 z-10" />
+                  <Input
+                    aria-label="Search loans"
                     type="text"
                     placeholder="Search by Loan ID or Purpose..."
-                    className="h-12 w-full rounded-xl border border-border bg-input-background pl-12 pr-4"
+                    className="h-12 w-full rounded-xl border border-border bg-input-background pl-12 pr-4 text-sm"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
