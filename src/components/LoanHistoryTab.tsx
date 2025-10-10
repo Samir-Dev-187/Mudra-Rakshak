@@ -167,14 +167,16 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              {/* icon z-index lowered so it doesn't cover the placeholder text visually */}
+              <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 z-0" />
               <input
                 aria-label="Search history"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by Loan ID or Purpose..."
-                className="h-10 w-full rounded-xl border border-border bg-input-background pl-16 pr-4 text-sm"
+                className="relative z-10 h-10 w-full rounded-xl border border-border bg-input-background pr-4 text-sm placeholder:text-muted-foreground"
+                style={{ minWidth: 0, paddingLeft: 48 }}
               />
             </div>
 
