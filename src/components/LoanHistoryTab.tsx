@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Badge } from "./ui/badge";
-import { Calendar, ChevronDown, ChevronUp, MapPin, Clock, FileText, Search } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Clock, FileText, Search, Filter, ArrowUpNarrowWide, ArrowDownWideNarrow, Check } from "lucide-react";
+import { Input } from "./ui/input";
 import { Button } from "./ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { LoanTrackingTimeline, VerificationStep, LoanVerificationStatus } from "./LoanTrackingTimeline";
 import { useLanguage } from "./LanguageContext";
 
@@ -33,17 +35,9 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
   const { t } = useLanguage();
   const [expandedLoan, setExpandedLoan] = useState<string | null>(null);
 
-  // Search / Sort / Filter states
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"date" | "amount" | "purpose">("date");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [filterPurpose, setFilterPurpose] = useState("");
-  const [filterDateFrom, setFilterDateFrom] = useState<string | null>(null);
-  const [filterDateTo, setFilterDateTo] = useState<string | null>(null);
-  const [filterAmountMin, setFilterAmountMin] = useState<number | null>(null);
-  const [filterAmountMax, setFilterAmountMax] = useState<number | null>(null);
-  // sort menu removed; we'll cycle sort options on click
+  const [filterStatus, setFilterStatus] = useState<"all" | "approved" | "pending" | "rejected">("all");
+  const [sortBy, setSortBy] = useState("date-desc");
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -73,67 +67,24 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
     setExpandedLoan(expandedLoan === loanId ? null : loanId);
   };
 
-  // Helpers for filtering/sorting
-  const parseAmount = (amountStr: string) => {
-    if (!amountStr) return 0;
-    const digits = amountStr.replace(/[^0-9.-]+/g, "");
-    const n = Number(digits);
-    return Number.isFinite(n) ? n : 0;
-  };
-
-  const parseDate = (d: string | undefined) => {
-    if (!d) return null;
-    const parsed = Date.parse(d);
-    return isNaN(parsed) ? null : new Date(parsed);
-  };
-
-  const normalizedLoans = loans.map(l => ({ ...l }));
-
-  const filteredAndSortedLoans = normalizedLoans
-    .filter(loan => {
-      // search by id or purpose
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        if (!loan.id.toLowerCase().includes(q) && !loan.purpose.toLowerCase().includes(q)) return false;
-      }
-
-      if (filterPurpose && !loan.purpose.toLowerCase().includes(filterPurpose.toLowerCase())) return false;
-
-      if (filterDateFrom) {
-        const from = Date.parse(filterDateFrom);
-        const d = parseDate(loan.disbursalDate);
-        if (!d || d.getTime() < from) return false;
-      }
-
-      if (filterDateTo) {
-        const to = Date.parse(filterDateTo);
-        const d = parseDate(loan.disbursalDate);
-        if (!d || d.getTime() > to) return false;
-      }
-
-      const amt = parseAmount(loan.amount);
-      if (filterAmountMin !== null && amt < filterAmountMin) return false;
-      if (filterAmountMax !== null && amt > filterAmountMax) return false;
-
-      return true;
-    })
+  const filteredAndSortedLoans = loans
+    .filter(loan =>
+      (loan.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+       loan.purpose.toLowerCase().includes(searchQuery.toLowerCase())) &&
+      (filterStatus === 'all' || loan.status === filterStatus)
+    )
     .sort((a, b) => {
-      if (sortBy === "date") {
-        const da = parseDate(a.disbursalDate)?.getTime() ?? 0;
-        const db = parseDate(b.disbursalDate)?.getTime() ?? 0;
-        return sortOrder === "asc" ? da - db : db - da;
+      switch (sortBy) {
+        case 'date-asc':
+          return new Date(a.disbursalDate).getTime() - new Date(b.disbursalDate).getTime();
+        case 'amount-asc':
+          return parseFloat(a.amount.replace(/,/g, '')) - parseFloat(b.amount.replace(/,/g, ''));
+        case 'amount-desc':
+          return parseFloat(b.amount.replace(/,/g, '')) - parseFloat(a.amount.replace(/,/g, ''));
+        case 'date-desc':
+        default:
+          return new Date(b.disbursalDate).getTime() - new Date(a.disbursalDate).getTime();
       }
-      if (sortBy === "amount") {
-        const aa = parseAmount(a.amount);
-        const ab = parseAmount(b.amount);
-        return sortOrder === "asc" ? aa - ab : ab - aa;
-      }
-      // purpose
-      const pa = a.purpose.toLowerCase();
-      const pb = b.purpose.toLowerCase();
-      if (pa < pb) return sortOrder === "asc" ? -1 : 1;
-      if (pa > pb) return sortOrder === "asc" ? 1 : -1;
-      return 0;
     });
 
   const getLoanVerificationStatus = (loan: Loan): LoanVerificationStatus => {
@@ -164,59 +115,67 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
       </div>
       
       <div className="px-5 pb-8 pt-4">
-        {/* Controls: Search, Sort, Filter */}
-        <div className="mb-4 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-[108px] z-10 glass-card p-4 mb-4 rounded-2xl border border-border">
+          <div className="flex flex-col sm:flex-row gap-3">
+            {/* Search Bar */}
             <div className="relative flex-1">
-              {/* search icon visible at left edge; input padded so placeholder doesn't overlap */}
-              <Search style={{ left: 8 }} className="pointer-events-none absolute top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 z-30" />
-              <input
-                aria-label="Search history"
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+              <Input
                 type="text"
+                placeholder="Search by Loan ID or Purpose..."
+                className="h-11 w-full rounded-xl border border-border bg-input-background pl-10 pr-4"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by Loan ID or Purpose..."
-                className="relative z-10 h-10 w-full rounded-xl border border-border bg-input-background pr-4 text-sm placeholder:text-muted-foreground"
-                style={{ minWidth: 0, paddingLeft: 48 }}
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <div>
-                <button
-                  className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm"
-                  onClick={() => setSortBy(sortBy === 'date' ? 'amount' : sortBy === 'amount' ? 'purpose' : 'date')}
-                >
-                  Sort: {sortBy === 'date' ? 'Date' : sortBy === 'amount' ? 'Amount' : 'Purpose'}
-                </button>
-              </div>
-
-              <div>
-                <button className="h-10 px-3 rounded-xl border border-border bg-input-background text-sm" onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}>{sortOrder === 'asc' ? 'Asc' : 'Desc'}</button>
-              </div>
-
-              <button onClick={() => setFilterOpen(!filterOpen)} className="h-10 px-3 rounded-xl bg-accent/50 border border-border">Filter</button>
-            </div>
+            {/* Filter and Sort Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-11 rounded-xl">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filter & Sort
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end">
+                <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  {['all', 'approved', 'pending', 'rejected'].map(status => (
+                    <DropdownMenuItem key={status} onSelect={() => setFilterStatus(status as any)}>
+                      <span className="w-4">{filterStatus === status && <Check className="w-4 h-4" />}</span>
+                      <span className="ml-2 capitalize">{status}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onSelect={() => setSortBy('date-desc')}>
+                     <span className="w-4">{sortBy === 'date-desc' && <Check className="w-4 h-4" />}</span>
+                    <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
+                    Newest Date
+                  </DropdownMenuItem>
+                   <DropdownMenuItem onSelect={() => setSortBy('date-asc')}>
+                     <span className="w-4">{sortBy === 'date-asc' && <Check className="w-4 h-4" />}</span>
+                    <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
+                    Oldest Date
+                  </DropdownMenuItem>
+                   <DropdownMenuItem onSelect={() => setSortBy('amount-desc')}>
+                     <span className="w-4">{sortBy === 'amount-desc' && <Check className="w-4 h-4" />}</span>
+                    <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
+                    Amount (High-Low)
+                  </DropdownMenuItem>
+                   <DropdownMenuItem onSelect={() => setSortBy('amount-asc')}>
+                     <span className="w-4">{sortBy === 'amount-asc' && <Check className="w-4 h-4" />}</span>
+                    <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
+                    Amount (Low-High)
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-
-          {filterOpen && (
-            <div className="p-3 rounded-xl border border-border bg-muted/10 grid grid-cols-1 gap-3">
-              <div className="grid grid-cols-3 gap-3">
-                <input placeholder="Purpose contains..." value={filterPurpose} onChange={e => setFilterPurpose(e.target.value)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
-                <input type="text" placeholder="From (YYYY-MM-DD)" value={filterDateFrom ?? ""} onChange={e => setFilterDateFrom(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
-                <input type="text" placeholder="To (YYYY-MM-DD)" value={filterDateTo ?? ""} onChange={e => setFilterDateTo(e.target.value || null)} className="col-span-1 rounded-xl border border-border px-3 h-10" />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <input type="number" placeholder="Min Amount" value={filterAmountMin ?? ""} onChange={e => setFilterAmountMin(e.target.value ? Number(e.target.value) : null)} className="rounded-xl border border-border px-3 h-10" />
-                <input type="number" placeholder="Max Amount" value={filterAmountMax ?? ""} onChange={e => setFilterAmountMax(e.target.value ? Number(e.target.value) : null)} className="rounded-xl border border-border px-3 h-10" />
-                <div className="flex items-center gap-2">
-                  <button onClick={() => { setFilterPurpose(''); setFilterDateFrom(null); setFilterDateTo(null); setFilterAmountMin(null); setFilterAmountMax(null); }} className="px-3 h-10 rounded-xl border border-border">Clear</button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
-        {loans.length === 0 ? (
+        {filteredAndSortedLoans.length === 0 ? (
           <div className="glass-card rounded-2xl shadow-premium p-8 text-center animate-slide-up">
             <div className="w-20 h-20 bg-muted/30 dark:bg-muted/20 rounded-full mx-auto mb-4 flex items-center justify-center">
               <Clock className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />
@@ -228,7 +187,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
           </div>
         ) : (
           <div className="space-y-4">
-            {loans.map((loan, index) => (
+            {filteredAndSortedLoans.map((loan, index) => (
               <div
                 key={loan.id}
                 className="glass-card rounded-2xl shadow-premium overflow-hidden animate-slide-up transition-smooth hover:shadow-premium-lg border border-border"
