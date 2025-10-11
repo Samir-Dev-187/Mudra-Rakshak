@@ -115,7 +115,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
       </div>
       
       <div className="px-5 pb-8 pt-4">
-<div className="sticky top-[108px] z-20 bg-background/80 backdrop-blur-sm p-4 -mx-4 mb-4">
+        <div className="sticky top-[108px] z-20 bg-background/80 backdrop-blur-sm p-4 -mx-4 mb-4 rounded-b-2xl border-b">
           <div className="flex flex-col sm:flex-row gap-3">
             
             {/* Search Bar */}
@@ -133,7 +133,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
             {/* Filter and Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-11 rounded-xl w-full sm:w-auto">
+                <Button variant="outline" className="h-11 rounded-xl w-full flex-shrink-0 sm:w-auto">
                   <Filter className="w-4 h-4 mr-2" />
                   Filter & Sort
                 </Button>
@@ -177,6 +177,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
 
           </div>
         </div>
+      
         {filteredAndSortedLoans.length === 0 ? (
           <div className="glass-card rounded-2xl shadow-premium p-8 text-center animate-slide-up">
             <div className="w-20 h-20 bg-muted/30 dark:bg-muted/20 rounded-full mx-auto mb-4 flex items-center justify-center">
