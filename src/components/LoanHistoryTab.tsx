@@ -115,16 +115,15 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
       </div>
       
       <div className="px-5 pb-8 pt-4">
-<div className="sticky top-[108px] z-20 bg-background/80 backdrop-blur-sm p-4 -mx-4 mb-4">
+        <div className="sticky top-[108px] z-10 glass-card p-4 mb-4 rounded-2xl border border-border">
           <div className="flex flex-col sm:flex-row gap-3">
-            
             {/* Search Bar */}
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
               <Input
                 type="text"
                 placeholder="Search by Loan ID or Purpose..."
-                className="h-11 w-full rounded-xl border-border bg-input-background pl-11 pr-4"
+                className="h-11 w-full rounded-xl border border-border bg-input-background pl-10 pr-4"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -133,17 +132,17 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
             {/* Filter and Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-11 rounded-xl w-full sm:w-auto">
+                <Button variant="outline" className="h-11 rounded-xl">
                   <Filter className="w-4 h-4 mr-2" />
                   Filter & Sort
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-60 bg-card" align="end">
+              <DropdownMenuContent className="w-56" align="end">
                 <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
                 <DropdownMenuGroup>
                   {['all', 'approved', 'pending', 'rejected'].map(status => (
                     <DropdownMenuItem key={status} onSelect={() => setFilterStatus(status as any)}>
-                      <span className="w-5">{filterStatus === status && <Check className="w-4 h-4" />}</span>
+                      <span className="w-4">{filterStatus === status && <Check className="w-4 h-4" />}</span>
                       <span className="ml-2 capitalize">{status}</span>
                     </DropdownMenuItem>
                   ))}
@@ -152,22 +151,22 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
                 <DropdownMenuLabel>Sort By</DropdownMenuLabel>
                 <DropdownMenuGroup>
                   <DropdownMenuItem onSelect={() => setSortBy('date-desc')}>
-                     <span className="w-5">{sortBy === 'date-desc' && <Check className="w-4 h-4" />}</span>
+                     <span className="w-4">{sortBy === 'date-desc' && <Check className="w-4 h-4" />}</span>
                     <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
                     Newest Date
                   </DropdownMenuItem>
                    <DropdownMenuItem onSelect={() => setSortBy('date-asc')}>
-                     <span className="w-5">{sortBy === 'date-asc' && <Check className="w-4 h-4" />}</span>
+                     <span className="w-4">{sortBy === 'date-asc' && <Check className="w-4 h-4" />}</span>
                     <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
                     Oldest Date
                   </DropdownMenuItem>
                    <DropdownMenuItem onSelect={() => setSortBy('amount-desc')}>
-                     <span className="w-5">{sortBy === 'amount-desc' && <Check className="w-4 h-4" />}</span>
+                     <span className="w-4">{sortBy === 'amount-desc' && <Check className="w-4 h-4" />}</span>
                     <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
                     Amount (High-Low)
                   </DropdownMenuItem>
                    <DropdownMenuItem onSelect={() => setSortBy('amount-asc')}>
-                     <span className="w-5">{sortBy === 'amount-asc' && <Check className="w-4 h-4" />}</span>
+                     <span className="w-4">{sortBy === 'amount-asc' && <Check className="w-4 h-4" />}</span>
                     <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
                     Amount (Low-High)
                   </DropdownMenuItem>
@@ -176,7 +175,7 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
             </DropdownMenu>
           </div>
         </div>
-        {filteredAndSortedLoans.length === 0 ? (
+        {loans.length === 0 ? (
           <div className="glass-card rounded-2xl shadow-premium p-8 text-center animate-slide-up">
             <div className="w-20 h-20 bg-muted/30 dark:bg-muted/20 rounded-full mx-auto mb-4 flex items-center justify-center">
               <Clock className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />
