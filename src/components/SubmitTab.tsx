@@ -243,14 +243,14 @@ export function SubmitTab({
 
                {/* --- Search Bar UI --- */}
                 <div className="relative mb-5 animate-slide-up">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    type="text"
-                    placeholder="Search by Loan ID or Purpose..."
-                    className="h-12 w-full rounded-xl border border-border bg-input-background pl-12 pr-4"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
+                    <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <Input
+                      type="text"
+                      placeholder="Search by Loan ID or Purpose..."
+                      className="h-12 w-full rounded-xl border border-border bg-input-background pl-12 pr-4"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
                 </div>
               {/* --- Yahan tak --- */}
 
