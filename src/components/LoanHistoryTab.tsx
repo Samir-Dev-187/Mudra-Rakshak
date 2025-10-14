@@ -63,7 +63,6 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
   };
 
   const toggleExpand = (loanId: string) => {
-    console.log('toggleExpand called for', loanId, 'previous expanded:', expandedLoan);
     setExpandedLoan(expandedLoan === loanId ? null : loanId);
   };
 
@@ -96,7 +95,6 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
       finalizedAt: loan.finalizedAt,
       officerRemarks: loan.officerRemarks,
       location: loan.location,
-      // pass through whatever shape we received; LoanTrackingTimeline will normalize
       uploadedProofs: (loan as any).uploadedProofs,
     };
   };
@@ -137,38 +135,49 @@ export function LoanHistoryTab({ loans }: LoanHistoryTabProps) {
                   Filter & Sort
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 bg-popover/100 text-popover-foreground rounded-md border border-border shadow-lg p-2" align="end">
-                <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+              <DropdownMenuContent 
+                className="w-56 glass-card rounded-2xl border border-border shadow-premium-lg p-2 animate-slide-up" 
+                align="end"
+              >
+                <DropdownMenuLabel className="px-2 py-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">Filter by Status</DropdownMenuLabel>
                 <DropdownMenuGroup>
                   {['all', 'approved', 'pending', 'rejected'].map(status => (
-                    <DropdownMenuItem key={status} onSelect={() => setFilterStatus(status as any)}>
-                      <span className="w-4">{filterStatus === status && <Check className="w-4 h-4" />}</span>
-                      <span className="ml-2 capitalize">{status}</span>
+                    <DropdownMenuItem key={status} onSelect={() => setFilterStatus(status as any)} className="flex justify-between items-center rounded-lg cursor-pointer">
+                      <span className="capitalize text-gray-700 dark:text-gray-300">{status}</span>
+                      {filterStatus === status && <Check className="w-4 h-4 text-primary" />}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+                <DropdownMenuSeparator className="my-1 bg-border" />
+                <DropdownMenuLabel className="px-2 py-1.5 text-sm font-semibold text-gray-800 dark:text-gray-200">Sort By</DropdownMenuLabel>
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onSelect={() => setSortBy('date-desc')}>
-                     <span className="w-4">{sortBy === 'date-desc' && <Check className="w-4 h-4" />}</span>
-                    <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
-                    Newest Date
+                  <DropdownMenuItem onSelect={() => setSortBy('date-desc')} className="flex justify-between items-center rounded-lg cursor-pointer">
+                    <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                      <ArrowDownWideNarrow className="w-4 h-4" />
+                      Newest Date
+                    </div>
+                    {sortBy === 'date-desc' && <Check className="w-4 h-4 text-primary" />}
                   </DropdownMenuItem>
-                   <DropdownMenuItem onSelect={() => setSortBy('date-asc')}>
-                     <span className="w-4">{sortBy === 'date-asc' && <Check className="w-4 h-4" />}</span>
-                    <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
-                    Oldest Date
+                   <DropdownMenuItem onSelect={() => setSortBy('date-asc')} className="flex justify-between items-center rounded-lg cursor-pointer">
+                    <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                      <ArrowUpNarrowWide className="w-4 h-4" />
+                      Oldest Date
+                    </div>
+                    {sortBy === 'date-asc' && <Check className="w-4 h-4 text-primary" />}
                   </DropdownMenuItem>
-                   <DropdownMenuItem onSelect={() => setSortBy('amount-desc')}>
-                     <span className="w-4">{sortBy === 'amount-desc' && <Check className="w-4 h-4" />}</span>
-                    <ArrowDownWideNarrow className="w-4 h-4 ml-2 mr-2" />
-                    Amount (High-Low)
+                   <DropdownMenuItem onSelect={() => setSortBy('amount-desc')} className="flex justify-between items-center rounded-lg cursor-pointer">
+                    <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                      <ArrowDownWideNarrow className="w-4 h-4" />
+                      Amount (High-Low)
+                    </div>
+                    {sortBy === 'amount-desc' && <Check className="w-4 h-4 text-primary" />}
                   </DropdownMenuItem>
-                   <DropdownMenuItem onSelect={() => setSortBy('amount-asc')}>
-                     <span className="w-4">{sortBy === 'amount-asc' && <Check className="w-4 h-4" />}</span>
-                    <ArrowUpNarrowWide className="w-4 h-4 ml-2 mr-2" />
-                    Amount (Low-High)
+                   <DropdownMenuItem onSelect={() => setSortBy('amount-asc')} className="flex justify-between items-center rounded-lg cursor-pointer">
+                    <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                      <ArrowUpNarrowWide className="w-4 h-4" />
+                      Amount (Low-High)
+                    </div>
+                    {sortBy === 'amount-asc' && <Check className="w-4 h-4 text-primary" />}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
