@@ -12,31 +12,47 @@ import cloudinary.uploader
 
 load_dotenv()
 
-# Gemini AI ko configure karein
+# Gemini AI ko configure karein (optional)
+GEMINI_CONFIGURED = False
 try:
-    genai.configure(api_key=os.environ["GOOGLE_API_KEY"])
-except KeyError:
-    print("API Key not found. Make sure you have a .env file with GOOGLE_API_KEY set.")
-    exit()
+    api_key = os.environ.get("GOOGLE_API_KEY")
+    if api_key:
+        genai.configure(api_key=api_key)
+        GEMINI_CONFIGURED = True
+        print("Gemini AI configured.")
+    else:
+        print("GOOGLE_API_KEY not set — Gemini AI disabled.")
+except Exception as e:
+    print(f"Gemini configuration error: {e}")
+    GEMINI_CONFIGURED = False
 
-# Cloudinary ko configure karein
+# Cloudinary ko configure karein (optional)
+CLOUDINARY_CONFIGURED = False
 try:
-    cloudinary.config( 
-        cloud_name = os.environ["CLOUDINARY_CLOUD_NAME"], 
-        api_key = os.environ["CLOUDINARY_API_KEY"], 
-        api_secret = os.environ["CLOUDINARY_API_SECRET"],
-        secure=True
-    )
-    print("Cloudinary configured successfully!")
-except KeyError:
-    print("Cloudinary credentials not found in environment variables.")
-    exit()
+    cloud_name = os.environ.get("CLOUDINARY_CLOUD_NAME")
+    api_key = os.environ.get("CLOUDINARY_API_KEY")
+    api_secret = os.environ.get("CLOUDINARY_API_SECRET")
+    if cloud_name and api_key and api_secret:
+        cloudinary.config(
+            cloud_name=cloud_name,
+            api_key=api_key,
+            api_secret=api_secret,
+            secure=True,
+        )
+        CLOUDINARY_CONFIGURED = True
+        print("Cloudinary configured.")
+    else:
+        print("Cloudinary credentials not fully provided — uploads disabled.")
+except Exception as e:
+    print(f"Cloudinary configuration error: {e}")
+    CLOUDINARY_CONFIGURED = False
 
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov'}
 
 app = Flask(__name__)
-CORS(app, origins=["https://mudra-rakshak.vercel.app", "http://localhost:3000"], supports_credentials=True)
+# Allow API requests from any origin for simplicity (adjust for production security).
+CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=False)
 
 # Ab local upload folder ki zaroorat nahi
 # UPLOAD_FOLDER = 'uploads'
@@ -185,4 +201,7 @@ def upload_file():
         return jsonify({"success": False, "message": "File type not allowed."}), 400
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # When deployed (e.g., Render), bind to 0.0.0.0 and use the PORT env var
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host=host, port=port, debug=True)
